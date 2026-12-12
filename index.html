@@ -19175,7 +19175,9 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
         el.textContent=pre+x.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+post;
         if(k<1) requestAnimationFrame(step); else el.textContent=txt; })(performance.now());
     });
-    [].forEach.call(root.querySelectorAll('.f3-pb div,.f3-xb s,.f3-stack i'),function(b){ var w=b.style.width; b.style.transition='none'; b.style.width='0%'; void b.offsetWidth; b.style.transition='width '+D+'ms cubic-bezier(.22,1,.36,1)'; b.style.width=w; });
+    var bars=[].slice.call(root.querySelectorAll('.f3-pb div,.f3-xb s,.f3-stack i'));
+    bars.forEach(function(b){ b.style.transition='none'; b.style.clipPath='inset(0 100% 0 0)'; });
+    if(bars.length){ void root.offsetWidth; requestAnimationFrame(function(){ bars.forEach(function(b){ b.style.transition='clip-path '+D+'ms cubic-bezier(.22,1,.36,1)'; b.style.clipPath='inset(0 0 0 0)'; }); setTimeout(function(){ bars.forEach(function(b){ b.style.transition=''; b.style.clipPath=''; }); },D+80); }); }
   }
   function bind(main,mri){
     [].forEach.call(main.querySelectorAll('.fn-seg button'),function(b){ b.onclick=function(){ var m=b.getAttribute('data-m'); if(m==='custom'){ openCal(b); return; } if(st.mode===m) return; st.mode=m; render(true); }; });
@@ -19496,13 +19498,12 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
       if(!ind){ ind=document.createElement('i'); ind.className='fn-ind'; ind.setAttribute('aria-hidden','true'); ind.style.transition='none'; seg.insertBefore(ind,seg.firstChild); fresh=true; }
       if(!on||!on.offsetWidth){ ind.style.opacity='0'; return; }
       ind.style.opacity='1';
-      try{ ind.style.borderRadius=getComputedStyle(on).borderRadius; }catch(e){}
       var x=on.offsetLeft, w=on.offsetWidth, h=on.offsetHeight, y=on.offsetTop, k=x+'|'+w+'|'+h+'|'+y;
       if(ind.getAttribute('data-k')===k) return;
       var key=(seg.id||'')+'.'+seg.className.replace(/\s+/g,'.'), P=(window.__indPrev=window.__indPrev||{}), pv=P[key];
       var first=fresh||!ind.hasAttribute('data-k'), from=(first&&pv&&Date.now()-pv.t<1500&&pv.k!==k)?pv:null;
       if(first){
-        ind.style.transition='none';
+        ind.style.transition='none'; try{ ind.style.borderRadius=getComputedStyle(on).borderRadius; }catch(e){}
         var f=from||{x:x,y:y,w:w,h:h};
         ind.style.width=f.w+'px'; ind.style.height=f.h+'px'; ind.style.transform='translate('+f.x+'px,'+f.y+'px)'; void ind.offsetWidth;
         ind.style.transition='';
@@ -19511,8 +19512,10 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
       ind.setAttribute('data-k',k); P[key]={x:x,y:y,w:w,h:h,k:k,t:Date.now()};
     });
   }
+  var SEL='.fn-seg,.plot-filter,.cp-tabs';
+  function rel(n){ if(!n||n.nodeType!==1) return false; if(n.matches&&n.matches(SEL)) return true; if(n.closest&&n.closest(SEL)) return true; return !!(n.querySelector&&n.querySelector(SEL)); }
   function q(){ if(!raf) raf=requestAnimationFrame(sync); }
-  new MutationObserver(q).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var r=ms[i]; if(r.type==='attributes'){ if(rel(r.target)){ q(); return; } } else { for(var j=0;j<r.addedNodes.length;j++){ if(rel(r.addedNodes[j])){ q(); return; } } if(rel(r.target)){ q(); return; } } } }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   window.addEventListener('resize',q); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q); q();
 })();
 </script>
@@ -19579,7 +19582,8 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
     SC(document.body,'has-bnav',true);
   }
   var raf=0; function q(){ if(!raf) raf=requestAnimationFrame(function(){ raf=0; try{ sync(); }catch(e){} }); }
-  new MutationObserver(q).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  function rel(n){ return !!(n&&n.nodeType===1&&(n===document.body||n.id==='navItems'||n.id==='rfBN'||n.id==='app'||(n.closest&&n.closest('#navItems,.sidebar,.overlay,#rfBN,.mobile-topbar')))); }
+  new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ if(rel(ms[i].target)){ q(); return; } } }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   window.addEventListener('resize',q);
   document.addEventListener('focusin',function(e){ if(/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)){ document.body.classList.add('kb-open'); q(); } });
   document.addEventListener('focusout',function(){ setTimeout(function(){ var a=document.activeElement; if(!a||!/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)){ document.body.classList.remove('kb-open'); q(); } },80); });
@@ -19635,10 +19639,40 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
     }
   }
   var raf=0; function run(){ raf=0; [].forEach.call(document.querySelectorAll('.plot-filter,.cp-tabs'),function(c){ try{ build(c); }catch(e){} }); }
+  var SEL='.plot-filter,.cp-tabs';
+  function rel(n){ if(!n||n.nodeType!==1) return false; if(n.matches(SEL)||n.closest(SEL)) return true; return !!n.querySelector(SEL); }
   function q(){ if(!raf) raf=requestAnimationFrame(run); }
-  new MutationObserver(q).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
+  new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var r=ms[i]; if(rel(r.target)){ q(); return; } for(var j=0;j<r.addedNodes.length;j++){ if(rel(r.addedNodes[j])){ q(); return; } } } }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   q();
 })();
 </script>
+<style id="rf-smooth">
+/* ---------- one smoothness layer for desktop + mobile ---------- */
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+/* tap feel: no grey flash, no double-tap delay, gentle press */
+a,button,[onclick],.nav-item,.filter-chip,.cp-tab,label,select,summary,input,textarea{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:not(:disabled),[role=button],.nav-item,.filter-chip,.cp-tab{transition:background-color .22s ease,border-color .22s ease,color .22s ease,box-shadow .22s ease,opacity .22s ease,transform .18s cubic-bezier(.22,1,.36,1)}
+button:not(:disabled):active,.filter-chip:active,.cp-tab:active,.nav-item:active{transform:scale(.97)}
+input,textarea,select{transition:border-color .2s ease,box-shadow .2s ease,background-color .2s ease}
+/* every screen eases in instead of snapping */
+#main>*{animation:rfEnter .38s cubic-bezier(.22,1,.36,1) both}
+@keyframes rfEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#main>.page-fade{animation:rfEnter .38s cubic-bezier(.22,1,.36,1) both}
+/* phones: frosted blur on every card is the costly part of painting; keep it only on the top/bottom bars and menus */
+@media(max-width:899px){#main *,#main *::before,#main *::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}}
+/* lists and cards fade up in a soft cascade */
+#main .list-row,#main .exl-card,#main .plot-card,#main .stat-card{animation:rfRow .45s cubic-bezier(.22,1,.36,1) both}
+@keyframes rfRow{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* lite devices keep motion (cheap opacity/transform) but drop the costly blur and shadows */
+html.rf-lite .page-fade,html.rf-lite #main>*{animation-duration:.25s!important}
+/* scrolling containers stay inside themselves (no page tug on drawers/menus) */
+.sidebar,.modal-card,.rfdd-menu,.fn-pm,.fn-nm,#ai-msgs{overscroll-behavior:contain}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  #main>*,#main .list-row,#main .exl-card,#main .plot-card,#main .stat-card{animation:none!important}
+  button,.nav-item,.filter-chip,.cp-tab{transition:none!important}
+}
+</style>
 </body>
 </html>
