@@ -19494,7 +19494,7 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
   var raf=0;
   function sync(){ raf=0;
     [].forEach.call(document.querySelectorAll('.fn-seg,.plot-filter,.cp-tabs'),function(seg){
-      var on=seg.querySelector('button.on,.filter-chip.active'), ind=seg.querySelector('.fn-ind'), fresh=false;
+      var on=seg.querySelector(':scope>button.on,:scope>.filter-chip.active'), ind=seg.querySelector(':scope>.fn-ind'), fresh=false;
       if(!ind){ ind=document.createElement('i'); ind.className='fn-ind'; ind.setAttribute('aria-hidden','true'); ind.style.transition='none'; seg.insertBefore(ind,seg.firstChild); fresh=true; }
       if(!on||!on.offsetWidth){ ind.style.opacity='0'; return; }
       ind.style.opacity='1';
