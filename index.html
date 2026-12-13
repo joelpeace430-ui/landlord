@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head><style id="rf-prehide">html.rf-pre body{opacity:0}html.rf-pre-go body{opacity:1;transition:opacity .5s cubic-bezier(.22,.61,.36,1)}</style><script>document.documentElement.classList.add("rf-pre");setTimeout(function(){var d=document.documentElement;d.classList.remove("rf-pre");d.classList.remove("rf-pre-go")},2500);</script>
@@ -11007,8 +11006,7 @@ body{-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
         var t=(h?h.textContent.trim():key);
         if(t===lastKey) return;
         lastKey=t;
-        main.classList.remove('rf-main-in'); void main.offsetWidth; main.classList.add('rf-main-in');
-        setTimeout(function(){main.classList.remove('rf-main-in')},400);
+        /* page entrance now handled by CSS (rf-quick); no forced reflow here */
       });
     }).observe(main,{childList:true});
   }
@@ -16213,6 +16211,7 @@ body.mf-auto #dp-dlg{display:none!important}
   }
   function place(){
     raf=0; if(!ensure()) return;
+    if(window.innerWidth<=899){ var sb0=document.querySelector('.sidebar'); if(sb0&&!sb0.classList.contains('open')){ g.__stale=1; return; } }   /* drawer closed: nothing to measure, keep the first paint free */
     var a=nav.querySelector('.nav-item.active');
     if(!a||!a.offsetHeight){ if(g.classList.contains('on')) g.classList.remove('on'); if(nav.classList.contains('has-glide')) nav.classList.remove('has-glide'); return; }
     var first=!g.classList.contains('on');
@@ -16222,7 +16221,7 @@ body.mf-auto #dp-dlg{display:none!important}
     if(!nav.classList.contains('has-glide')) nav.classList.add('has-glide'); if(first) g.classList.add('on');
     if(first){ void g.offsetWidth; requestAnimationFrame(function(){ g.classList.remove('snap'); }); }
   }
-  function sync(){ if(!raf) raf=requestAnimationFrame(place); }
+  function sync(){ if(!raf) raf=requestAnimationFrame(function(){ raf=requestAnimationFrame(place); }); }
   function boot(){
     if(!ensure()) return setTimeout(boot,300);
     new MutationObserver(function(m){
@@ -16232,6 +16231,7 @@ body.mf-auto #dp-dlg{display:none!important}
     window.addEventListener('resize',sync);
     document.addEventListener('click',function(e){ if(e.target.closest&&e.target.closest('#navItems .nav-item')) sync(); },true);
     setInterval(function(){ if(!document.hidden) sync(); },1500);   /* catches badges/layout shifts */
+    var ots=window.toggleSidebar; if(typeof ots==='function') window.toggleSidebar=function(){ var r=ots.apply(this,arguments); setTimeout(sync,30); setTimeout(sync,360); return r; };
     sync();
   }
   boot();
@@ -19522,7 +19522,7 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
   }
   var SEL='.fn-seg,.plot-filter,.cp-tabs';
   function rel(n){ if(!n||n.nodeType!==1) return false; if(n.matches&&n.matches(SEL)) return true; if(n.closest&&n.closest(SEL)) return true; return !!(n.querySelector&&n.querySelector(SEL)); }
-  function q(){ if(!raf) raf=requestAnimationFrame(sync); }
+  function q(){ if(!raf) raf=requestAnimationFrame(function(){ raf=requestAnimationFrame(sync); }); }
   new MutationObserver(function(ms){ for(var i=0;i<ms.length;i++){ var r=ms[i]; if(r.type==='attributes'){ if(rel(r.target)){ q(); return; } } else { for(var j=0;j<r.addedNodes.length;j++){ if(rel(r.addedNodes[j])){ q(); return; } } if(rel(r.target)){ q(); return; } } } }).observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:['class']});
   window.addEventListener('resize',q); if(document.fonts&&document.fonts.ready) document.fonts.ready.then(q); q();
 })();
@@ -19684,7 +19684,7 @@ html.rf-lite .page-fade,html.rf-lite #main>*{animation-duration:.25s!important}
 </style>
 <style id="rf-quick">
 /* pages glide in: parent stays solid, each block rises + fades with a tiny stagger (opacity/transform only = GPU smooth) */
-#main>*,#main>.page-fade{animation:none!important}
+#main,#main.rf-main-in,#main>*,#main>.page-fade{animation:none!important}
 #main .page-fade>*,#main #ovArea>*{animation:rfGlide .34s cubic-bezier(.22,1,.36,1) both!important}
 #main .page-fade>*:nth-child(2){animation-delay:.04s!important}
 #main .page-fade>*:nth-child(3){animation-delay:.08s!important}
