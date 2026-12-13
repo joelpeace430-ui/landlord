@@ -9184,6 +9184,10 @@ window.rfGreet=function(short,voice){
 
   /* ---------- load everything for the signed-in user ---------- */
   async function loadCloud(uid){
+    /* start everything at once (RLS already limits each query to this user's workspace): one round trip instead of three */
+    var soft=function(pr){ return pr.catch(function(){ return null; }); };
+    var pAg=soft(sb.from('agencies').select('*').limit(1).then(function(r){ return r; }));
+    var pAll=[soft(fetchAll('landlords')),soft(fetchAll('plots')),soft(fetchAll('tenants')),soft(fetchAll('expenses'))];
     var p=await sb.from('profiles').select('*').eq('id',uid).single(); if(p.error) throw p.error;
     var prof=p.data;
     if(!prof.agency_id) return {err:'Your account is not linked to a workspace yet. Ask your landlord for the caretaker code.'};
@@ -9193,9 +9197,12 @@ window.rfGreet=function(short,voice){
       ctx={uid:uid,agency:prof.agency_id,role:'tenant',pre:String(prof.agency_id).slice(0,8)+':',name:prof.name,agencyName:(tp.data.agency||{}).name||''};
       return {tenant:true,prof:prof,portal:tp.data};
     }
-    var a=await sb.from('agencies').select('*').eq('id',prof.agency_id).single(); if(a.error) throw a.error;
+    var a0=await pAg, a={data:a0&&a0.data&&a0.data[0],error:a0&&a0.error};
+    if(!a.data||a.data.id!==prof.agency_id){ a=await sb.from('agencies').select('*').eq('id',prof.agency_id).single(); }
+    if(a.error||!a.data) throw (a.error||new Error('workspace not found'));
     ctx={uid:uid,agency:prof.agency_id,role:prof.role,pre:String(prof.agency_id).slice(0,8)+':',name:prof.name,agencyName:a.data.name,landlord:prof.landlord_id};
-    var res=await Promise.all([fetchAll('landlords'),fetchAll('plots'),fetchAll('tenants'),fetchAll('expenses')]);
+    var res=await Promise.all(pAll);
+    if(res.some(function(x){return x===null;})) res=await Promise.all([fetchAll('landlords'),fetchAll('plots'),fetchAll('tenants'),fetchAll('expenses')]);
     return {prof:prof,agency:a.data,data:fromRows(res[0],res[1],res[2],res[3])};
   }
   function applyData(r){
@@ -19673,6 +19680,14 @@ html.rf-lite .page-fade,html.rf-lite #main>*{animation-duration:.25s!important}
   #main>*,#main .list-row,#main .exl-card,#main .plot-card,#main .stat-card{animation:none!important}
   button,.nav-item,.filter-chip,.cp-tab{transition:none!important}
 }
+</style>
+<style id="rf-quick">
+/* pages show at once: one short fade, no stacked/staggered animations */
+#main>*,#main>.page-fade{animation:rfQuick .2s ease-out both!important}
+@keyframes rfQuick{from{opacity:.55;transform:translateY(3px)}to{opacity:1;transform:none}}
+#main .page-fade>*,#main #ovArea>*{animation:none!important}
+#main .list-row,#main .exl-card,#main .plot-card,#main .stat-card{animation:none!important}
+@media (prefers-reduced-motion:reduce){#main>*,#main>.page-fade{animation:none!important}}
 </style>
 </body>
 </html>
