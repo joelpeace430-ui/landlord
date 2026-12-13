@@ -19695,22 +19695,5 @@ html.rf-lite .page-fade,html.rf-lite #main>*{animation-duration:.25s!important}
 html.rf-lite #main .page-fade>*{animation-duration:.2s!important;animation-delay:0s!important}
 @media (prefers-reduced-motion:reduce){#main .page-fade>*,#main #ovArea>*{animation:none!important}}
 </style>
-<style id="rf-pc-light">
-/* desktop smoothness: nothing should animate or re-blur while you are idle */
-/* 1. the assistant orb only moves when the assistant is actually listening / talking */
-#ai-fab:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb,
-#ai-fab:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb *,
-#ai-fab:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb::before,
-#ai-fab:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb::after{animation:none!important}
-#ai-panel:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb,#ai-panel:not(.ai-live):not(.ai-listen):not(.ai-conv) .ai-orb *{animation:none!important}
-/* 2. live blur is the most expensive thing a browser does: drop it from the always-on surfaces */
-.sidebar,.mobile-topbar,#main *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.sidebar{background:var(--panel)!important}
-/* the theme switch's twinkling stars only twinkle while you point at it */
-.ts-night .tw1,.ts-night .tw2{animation:none!important}
-.theme-switch:hover .ts-night .tw1,.theme-switch:hover .ts-night .tw2,.desktop-theme-switch:hover .ts-night .tw1,.desktop-theme-switch:hover .ts-night .tw2{animation:tsTw 3s ease-in-out infinite!important}
-/* 3. big soft shadows on long lists repaint on every scroll frame */
-#main .list-row,#main .exl-card{box-shadow:none!important}
-</style>
 </body>
 </html>
