@@ -19172,20 +19172,22 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
   }
   function grow(root){
     if(!root||(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches)) return;
-    var D=1000, ease=function(t){ return 1-Math.pow(1-t,3); };
+    var D=800, ease=function(t){ return 1-Math.pow(1-t,3); }, items=[];
     [].forEach.call(root.querySelectorAll('.f3-big b,.f3-gr,.f3-neg,.f3-kpi b,.f3-plh b,.f3-legend b,.f3-ex b,.f3-ex2 b,.f3-foot b,.f3-h4r b'),function(el){
       if(el.children.length) return;
       var txt=el.textContent, m=txt.match(/\d[\d,]*(\.\d+)?/); if(!m) return;
       var v=parseFloat(m[0].replace(/,/g,'')); if(!v) return;
-      var dec=(m[1]||'').length, pre=txt.slice(0,m.index), post=txt.slice(m.index+m[0].length), t0=null;
-      el.textContent=pre+(0).toFixed(dec)+post;
-      (function step(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/D), x=v*ease(k);
-        el.textContent=pre+x.toLocaleString('en-US',{minimumFractionDigits:dec,maximumFractionDigits:dec})+post;
-        if(k<1) requestAnimationFrame(step); else el.textContent=txt; })(performance.now());
+      var dec=(m[1]||'').length;
+      items.push({el:el,txt:txt,v:v,dec:dec,pre:txt.slice(0,m.index),post:txt.slice(m.index+m[0].length)});
     });
-    var bars=[].slice.call(root.querySelectorAll('.f3-pb div,.f3-xb s,.f3-stack i'));
-    bars.forEach(function(b){ b.style.transition='none'; b.style.clipPath='inset(0 100% 0 0)'; });
-    if(bars.length){ void root.offsetWidth; requestAnimationFrame(function(){ bars.forEach(function(b){ b.style.transition='clip-path '+D+'ms cubic-bezier(.22,1,.36,1)'; b.style.clipPath='inset(0 0 0 0)'; }); setTimeout(function(){ bars.forEach(function(b){ b.style.transition=''; b.style.clipPath=''; }); },D+80); }); }
+    /* one shared frame loop for every number (was one loop per number); a number only rewrites its text when the shown value changes */
+    items.forEach(function(it){ it.el.textContent=it.pre+(0).toFixed(it.dec)+it.post; it.last=''; });
+    if(items.length){ var t0=null; (function step(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/D), e=ease(k);
+      for(var n=0;n<items.length;n++){ var it=items[n]; if(k>=1){ it.el.textContent=it.txt; continue; }
+        var str=(it.v*e).toLocaleString('en-US',{minimumFractionDigits:it.dec,maximumFractionDigits:it.dec}); if(str!==it.last){ it.last=str; it.el.textContent=it.pre+str+it.post; } }
+      if(k<1) requestAnimationFrame(step); })(performance.now()); }
+    /* bars grow with a CSS animation: no forced layout, no per-bar timers */
+    [].forEach.call(root.querySelectorAll('.f3-pb div,.f3-xb s,.f3-stack i'),function(b){ b.classList.add('rf-grow'); setTimeout(function(){ b.classList.remove('rf-grow'); },D+80); });
   }
   function bind(main,mri){
     [].forEach.call(main.querySelectorAll('.fn-seg button'),function(b){ b.onclick=function(){ var m=b.getAttribute('data-m'); if(m==='custom'){ openCal(b); return; } if(st.mode===m) return; st.mode=m; render(true); }; });
@@ -19709,5 +19711,6 @@ input,select,textarea{transition:border-color .2s,box-shadow .25s,background-col
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){*{transition-duration:.01s!important;scroll-behavior:auto!important}}
 </style>
+<style id="rf-grow-css">.rf-grow{animation:rfGrow .8s cubic-bezier(.22,1,.36,1) both}@keyframes rfGrow{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}@media (prefers-reduced-motion:reduce){.rf-grow{animation:none}}</style>
 </body>
 </html>
