@@ -11642,35 +11642,17 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       +(ag.phone?'<a href="tel:'+E(tel(ag.phone))+'"><span>'+IC.call+'</span>Call</a>':'<button type="button" onclick="rfTp.go(\'req\')"><span>'+IC.call+'</span>Help</button>');
     var debtBox=c.arrears>0?'<div class="tp-debt"><div><small>Previous debt · '+c.arrN+' month'+(c.arrN===1?'':'s')+' unpaid</small><b>'+cu(c.arrears,'KSh ')+'</b></div><button type="button" onclick="rfTp.pay('+c.arrears+')">Clear debt</button></div>'
       +'<div class="tp-tot"><span>Total to pay now</span><b>'+KES(c.total)+'</b></div>':'';
-    var late=(c.arrears>0)||c.k==='overdue'||(c.k==='partial'&&/overdue/i.test(c.label)), clear=c.total<=0, state=clear?'paid':late?'late':'due';
-    var M3=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], nd=new Date(), dd=Number(c.due)||5, tgt=new Date(nd.getFullYear(),nd.getMonth()+(c.bal>0?0:1),dd), days=Math.round((tgt-new Date(nd.getFullYear(),nd.getMonth(),nd.getDate()))/864e5);
-    var dueLine=(c.bal>0?'Due ':'Next rent due ')+tgt.getDate()+' '+M3[tgt.getMonth()]+(c.bal>0&&days<0?' · '+Math.abs(days)+' day'+(Math.abs(days)===1?'':'s')+' late':c.bal>0&&days===0?' · today':c.bal>0?' · in '+days+' day'+(days===1?'':'s'):'');
-    var pill=clear?'Paid in full':(c.arrears>0&&c.bal<=0?'Earlier months unpaid':c.label);
-    var ledger='';
-    if(clear){ ledger='<div class="tb-l"><span>Next rent</span><i></i><b>'+KES(c.rent)+'</b></div><div class="tb-l mute"><span>Due</span><i></i><b>'+tgt.getDate()+' '+M3[tgt.getMonth()]+'</b></div>'; }
-    else {
-      ledger='<div class="tb-l"><span>'+MNm()+' rent</span><i></i><b>'+KES(c.rent)+'</b></div>'
-        +(c.paid>0?'<div class="tb-l ok"><span>Paid so far</span><i></i><b>− '+KES(Math.min(c.paid,c.rent))+'</b></div>':'')
-        +(c.arrears>0?'<div class="tb-l bad"><span>Earlier months ('+c.arrN+')</span><i></i><b>'+KES(c.arrears)+'</b></div>':'')
-        +'<div class="tb-l sum"><span>To pay now</span><i></i><b>'+KES(c.total)+'</b></div>';
-    }
-    var hero='<section class="tb tb-'+state+'" style="--p:'+(clear?100:c.pct)+'">'
-      +'<div class="tb-top"><div class="tb-st"><i></i>'+E(pill)+'</div>'
-      +'<div class="tb-ask">'+(clear?'You are':'You owe')+'</div><div class="tb-amt">'+(clear?'All clear':cu(c.total,'KSh '))+'</div>'
-      +'<div class="tb-track" aria-hidden="true"><span></span></div>'
-      +'<div class="tb-tl"><span>'+(clear?'Paid for '+MNm():(c.paid>0?KES(c.paid)+' paid':'Nothing paid yet'))+'</span><span>'+E(dueLine)+'</span></div></div>'
-      +'<div class="tb-perf" aria-hidden="true"></div>'
-      +'<div class="tb-stub"><div class="tb-led">'+ledger+'</div>'
+    var hero='<div class="tp-hero2'+(c.bal>0||c.arrears>0?'':' ok')+'" style="--st:'+(c.arrears>0&&c.bal<=0?COL.bad:c.col)+'"><div class="tp-h-top"><div><div class="tp-hl">Rent to pay this month</div><div class="tp-amt">'+(c.bal>0?cu(c.bal,'KSh '):'All clear')+'</div><span class="tp-chip">'+E(c.bal>0?c.label:'Paid in full for '+MNm())+'</span></div>'
+      +(c.bal>0?'<div class="tp-ring2" style="--p:'+c.pct+'"><span>'+c.pct+'%<small>paid</small></span></div>':'<div class="tp-ring2" style="--p:100"><span>✓</span></div>')+'</div>'
+      +'<div class="tp-trio"><div><small>Rent</small><b>'+cu(c.rent,'KSh ')+'</b></div><div><small>Paid</small><b>'+cu(c.paid,'KSh ')+'</b></div><div><small>'+(c.bal>0?'Due date':'Next due')+'</small><b>'+dueTxt(c)+'</b></div></div>'
+      +debtBox
       +'<button type="button" class="tp-pay" onclick="rfTp.pay()">'+(c.total>0?'Pay '+KES(c.total)+' with M-Pesa':'Pay in advance')+'</button>'
-      +(c.arrears>0&&c.bal>0?'<button type="button" class="tb-alt" onclick="rfTp.pay('+c.arrears+')">Pay only the earlier '+KES(c.arrears)+'</button>':'')
-      +'<button type="button" class="tp-man-t" aria-expanded="false" onclick="rfTpManual(this)"><span>Pay manually with Paybill</span><i aria-hidden="true">›</i></button>'
-      +'<div class="tp-man"><div class="tp-man-in">'+manual+'</div></div></div></section>';
-    var rbars=(p.history||[]).slice(0,6).reverse().map(function(m){ var ch=chipFor(m); return '<span class="tb-m" title="'+E(m.month)+': '+ch[0]+'"><i style="background:'+ch[1]+'"></i><small>'+E(String(m.month).slice(0,3))+'</small></span>'; }).join('');
-    var recStrip=rbars?'<div class="panel tb-rec"><div class="tb-rec-h"><b>Your last '+Math.min(6,(p.history||[]).length)+' months</b>'+(rel?'<span>'+rel.ok+' of '+rel.n+' paid in full</span>':'')+'</div><div class="tb-ms">'+rbars+'</div></div>':'';
+      +'<button type="button" class="tp-man-t" aria-expanded="false" onclick="rfTpManual(this)"><span>Or pay manually with Paybill</span><i aria-hidden="true">›</i></button>'
+      +'<div class="tp-man"><div class="tp-man-in">'+manual+'</div></div></div>';
     var cell=function(ic,l,v,act){ return '<div class="tp-cell"><span class="tp-ci">'+ic+'</span><div><small>'+l+'</small><b>'+v+'</b></div>'+(act||'')+'</div>'; };
     return '<div class="tp2">'
       +'<div class="tp-hd"><span class="tp-av">'+E(ini)+'</span><div><div class="tp-gr">'+greet+'</div><h1>'+E(first)+'</h1></div>'+sw+'</div>'
-      +'<div class="tp-cols"><div class="tp-c1">'+hero+'<div class="tp-tiles">'+tiles+'</div>'+recStrip
+      +'<div class="tp-cols"><div class="tp-c1">'+hero+'<div class="tp-tiles">'+tiles+'</div>'
       +(hist.length?(window.RF_TP_TREND?ovTrendPanelHTML:function(){return '';})([{history:p.history||[]}]):'')
       +'</div><div class="tp-c2"><div class="panel tp-card"><div class="tp-ct"><b>My home</b></div><div class="tp-cells">'
       +cell(IC.home,'Unit',E(p.unit)+(p.plot?' · '+E(p.plot):''))+cell(IC.user,'Landlord',E(p.landlord||'Not set'))
@@ -19770,74 +19752,6 @@ body.role-tenant #main .page-fade>*{animation:rfTabIn .26s cubic-bezier(.22,1,.3
 body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!important}
 @keyframes rfTabIn{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){body.role-tenant #main .page-fade>*{animation:none!important}}
-</style>
-<style id="rf-tp-redesign">
-/* ===== Tenant home: the rent slip =====
-   One card that reads like the paper rent slip a tenant already knows: status colour on top, perforation, itemised stub with the pay button. */
-/* retire the old navy card skin: cards follow the app theme (light and dark) */
-.tp2 .tp-cols:not(.pay) .tp-c1>.panel,.tp2 .tp-cols:not(.pay) .tp-c2>.panel{--ink:inherit;--ink-soft:inherit;--line:inherit;--panel:inherit;--panel-2:inherit;--teal-ink:inherit;color:var(--ink);border:1px solid var(--line)!important;border-radius:22px;background-image:none!important;background-color:var(--panel)!important;box-shadow:none!important}
-.tp2 .tp-cols:not(.pay) .tp-c1>.panel b,.tp2 .tp-cols:not(.pay) .tp-c2>.panel b{color:var(--ink)}
-.tp2 .tp-cols:not(.pay) .tp-c2>.panel a,.tp2 .tp-cols:not(.pay) .tp-c2>.panel .tp-link{color:var(--teal-ink,#2E8F7B)}
-.tp2 .tp-cols:not(.pay) .tp-c2>.panel button:not(.tp-rp-btn){border-color:var(--line)}
-.tp2 .tp-cols:not(.pay) .tp-c1 .tp-tiles>*{--ink:inherit;--ink-soft:inherit;--line:inherit;--panel:inherit;--panel-2:inherit;--teal-ink:inherit;color:var(--ink-soft);border:0!important;background:none!important;background-image:none!important;box-shadow:none!important;border-radius:16px}
-.tp2 .tp-cols:not(.pay) .tp-tiles span,.tp2 .tp-cols:not(.pay) .tp-c2 .tp-ci{background:var(--teal-dim)!important;color:var(--teal-ink,#2E8F7B)!important}
-.tp2 .tp-cols:not(.pay) .tp-c1 .tp-tiles span{background:var(--panel)!important;border:1px solid var(--line)}
-.tp2 .tb{--ac:#8FE3C3;--t1:#123F36;--t2:#1D6252;position:relative;border-radius:28px;color:#fff;box-shadow:0 22px 44px -26px rgba(8,30,26,.7);isolation:isolate}
-.tp2 .tb-due{--ac:#9AD9EA;--t1:#15363D;--t2:#245A66}
-.tp2 .tb-late{--ac:#FFB8A3;--t1:#3B1F22;--t2:#6A302D}
-.tp2 .tb-top{position:relative;padding:22px 22px 24px;border-radius:28px 28px 0 0;background:radial-gradient(120% 90% at 100% 0%,color-mix(in srgb,var(--ac) 26%,transparent),transparent 60%),linear-gradient(160deg,var(--t2),var(--t1));overflow:hidden}
-.tp2 .tb-st{display:inline-flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;border-radius:99px;background:rgba(255,255,255,.12);font-size:13px;font-weight:700}
-.tp2 .tb-st i{width:8px;height:8px;border-radius:50%;background:var(--ac);box-shadow:0 0 0 4px color-mix(in srgb,var(--ac) 28%,transparent)}
-.tp2 .tb-ask{margin-top:20px;font-size:15px;font-weight:600;color:rgba(255,255,255,.72)}
-.tp2 .tb-amt{margin:2px 0 18px;font-size:clamp(44px,13vw,60px);line-height:1;font-weight:780;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
-.tp2 .tb-track{height:7px;border-radius:7px;background:rgba(255,255,255,.16);overflow:hidden}
-.tp2 .tb-track span{display:block;height:100%;width:calc(var(--p)*1%);border-radius:7px;background:var(--ac);transform-origin:left;animation:tbFill .9s .15s cubic-bezier(.22,1,.36,1) both}
-@keyframes tbFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
-.tp2 .tb-tl{display:flex;justify-content:space-between;gap:12px;margin-top:10px;font-size:13px;color:rgba(255,255,255,.78);font-weight:600}
-.tp2 .tb-tl span:last-child{text-align:right}
-/* perforation */
-.tp2 .tb-perf{position:relative;height:0}
-.tp2 .tb-perf:before,.tp2 .tb-perf:after{content:"";position:absolute;top:-13px;width:26px;height:26px;border-radius:50%;background:var(--bg);z-index:2}
-.tp2 .tb-perf:before{left:-13px}.tp2 .tb-perf:after{right:-13px}
-.tp2 .tb-perf{background:linear-gradient(90deg,var(--line) 50%,transparent 0) 0 0/10px 2px repeat-x;margin:0 22px;z-index:1;border-top:0;height:2px;top:0}
-.tp2 .tb-stub{padding:20px 22px 20px;background:var(--panel);color:var(--ink);border-radius:0 0 28px 28px;border:1px solid var(--line);border-top:0}
-.tp2 .tb-led{display:grid;gap:11px;margin-bottom:18px}
-.tp2 .tb-l{display:flex;align-items:baseline;font-size:15px;color:var(--ink-soft);font-weight:600}
-.tp2 .tb-l i{flex:1;margin:0 9px;border-bottom:2px dotted var(--line);transform:translateY(-4px)}
-.tp2 .tb-l b{color:var(--ink);font-weight:700;font-variant-numeric:tabular-nums}
-.tp2 .tb-l.ok b{color:#2F9E73}.tp2 .tb-l.bad b,.tp2 .tb-l.bad span{color:#D6543F}
-.tp2 .tb-l.mute b{color:var(--ink-soft)}
-.tp2 .tb-l.sum{margin-top:4px;padding-top:13px;border-top:2px solid var(--ink);color:var(--ink);font-size:16px;font-weight:750}
-.tp2 .tb-l.sum i{border-color:transparent}
-.tp2 .tb-l.sum b{font-size:20px;font-weight:800;letter-spacing:-.01em}
-.tp2 .tb .tp-pay{display:flex;align-items:center;justify-content:center;width:100%;min-height:54px;border:0;border-radius:17px;background:linear-gradient(180deg,#25806C,#1B6354);color:#fff;font:inherit;font-size:16.5px;font-weight:750;letter-spacing:.1px;cursor:pointer;box-shadow:0 14px 24px -14px #1B6354,inset 0 1px 0 rgba(255,255,255,.22);transition:transform .16s cubic-bezier(.22,1,.36,1),filter .2s}
-.tp2 .tb .tp-pay:hover{filter:brightness(1.06)}.tp2 .tb .tp-pay:active{transform:scale(.98)}
-.tp2 .tb-alt{display:block;width:100%;margin-top:6px;padding:11px;border:0;background:none;color:var(--teal-ink,#2E8F7B);font:inherit;font-size:14px;font-weight:700;cursor:pointer;border-radius:12px}
-.tp2 .tb-alt:hover{background:var(--teal-dim)}
-.tp2 .tb .tp-man-t{margin-top:4px;border:0;background:none;color:var(--ink-soft);font-size:14px;font-weight:650;padding:11px 8px}
-.tp2 .tb .tp-man-t:hover{background:var(--panel-2)}
-.tp2 .tb .tp-mc{background:var(--panel-2);border:1px solid var(--line)}
-.tp2 .tb .tp-mc small{color:var(--ink-soft)}.tp2 .tb .tp-mc b{color:var(--ink)}
-.tp2 .tb .tp-mc button{border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:10px;font:inherit;font-weight:700;font-size:13px;padding:8px 13px;cursor:pointer}
-.tp2 .tb .tp-man-s,.tp2 .tb .tp-man-n{color:var(--ink-soft);font-size:13.5px;line-height:1.55}
-/* quick actions: quiet, no boxes */
-.tp2 .tp-tiles{gap:4px;padding:6px 2px}
-.tp2 .tp-c1 .tp-tiles>button,.tp2 .tp-c1 .tp-tiles>a{border:0!important;background:none!important;box-shadow:none!important;padding:8px 2px;font-size:13px;font-weight:650;color:var(--ink-soft)}
-.tp2 .tp-tiles span{width:48px;height:48px;border-radius:50%;background:var(--panel);border:1px solid var(--line);color:var(--teal-ink,#2E8F7B);transition:transform .2s cubic-bezier(.22,1,.36,1)}
-.tp2 .tp-tiles>*:active span{transform:scale(.92)}
-/* last six months */
-.tp2 .tb-rec{padding:16px 18px 14px;border-radius:22px}
-.tp2 .tb-rec-h{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:14px}
-.tp2 .tb-rec-h b{font-size:15px}.tp2 .tb-rec-h span{font-size:13px;color:var(--ink-soft);font-weight:600}
-.tp2 .tb-ms{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
-.tp2 .tb-m{display:flex;flex-direction:column;align-items:center;gap:7px}
-.tp2 .tb-m i{display:block;width:100%;height:34px;border-radius:11px;opacity:.92}
-.tp2 .tb-m small{font-size:12px;color:var(--ink-soft);font-weight:650}
-/* header */
-.tp2 .tp-gr{font-size:14px;font-weight:600}
-.tp2 .tp-hd h1{font-weight:780;letter-spacing:-.03em}
-@media(min-width:900px){.tp2 .tb-top{padding:28px 30px 30px}.tp2 .tb-stub{padding:24px 30px}.tp2 .tb-perf{margin:0 30px}.tp2 .tb-amt{font-size:64px}}
-@media (prefers-reduced-motion:reduce){.tp2 .tb-track span{animation:none}}
 </style>
 </body>
 </html>
