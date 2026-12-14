@@ -19759,6 +19759,9 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
 #rfVA button{border:0;border-radius:99px;padding:7px 14px;background:#F2B24C;color:#2B1B00;font:inherit;font-weight:750;cursor:pointer}
 .nav-item.rf-va-item{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 14px 14px;padding-top:14px}
 @media(max-width:899px){#rfVA{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+#rfVAbtn{display:none;align-items:center;gap:10px;margin:0 14px 10px;padding:12px 14px;border:1px dashed var(--line);border-radius:14px;background:var(--teal-dim);color:var(--teal-ink,#2E8F7B);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+#rfVAbtn.back{background:#F2B24C;color:#2B1B00;border:0}
+#rfVAbtn:active{transform:scale(.98)}
 </style>
 <script id="rf-viewas">
 (function(){
@@ -19778,10 +19781,14 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
   window.buildNav=function(){
     ob.apply(this,arguments);
     var nav=document.getElementById('navItems'); if(!nav||!session) return;
-    if(session.role==='landlord'){
-      nav.insertAdjacentHTML('beforeend','<div class="nav-item rf-va-item" onclick="rfViewAs(\'caretaker\')"><span class="dot"></span>Caretaker view</div>');
-    } else if(session.__real==='landlord'&&session.role==='caretaker'){
-      nav.insertAdjacentHTML('beforeend','<div class="nav-item rf-va-item" onclick="rfViewAs(\'landlord\')"><span class="dot"></span>Back to landlord</div>');
+    var sbEl=document.querySelector('.sidebar'), ft=sbEl&&sbEl.querySelector('.sidebar-foot'), btn=document.getElementById('rfVAbtn');
+    if(sbEl&&ft&&!btn){ btn=document.createElement('button'); btn.type='button'; btn.id='rfVAbtn'; sbEl.insertBefore(btn,ft); }
+    if(btn){
+      var landlord=session.role==='landlord', back=session.__real==='landlord'&&session.role==='caretaker';
+      btn.style.display=(landlord||back)?'flex':'none';
+      btn.className=back?'back':'';
+      btn.innerHTML=back?'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg><span>Back to landlord</span>':'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.7 6.3a4 4 0 0 0-5.4 5.2L3 17.8V21h3.2l.8-.8V18h2v-2h2l1.7-1.7a4 4 0 0 0 5-5.4l-2.7 2.7-2.3-.5-.5-2.3z"/></svg><span>Open caretaker portal</span>';
+      btn.onclick=function(){ rfViewAs(back?'landlord':'caretaker'); };
     }
     sync();
   };
