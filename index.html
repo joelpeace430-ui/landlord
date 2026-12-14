@@ -19753,5 +19753,40 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
 @keyframes rfTabIn{from{opacity:.35;transform:translate3d(0,8px,0)}to{opacity:1;transform:none}}
 @media (prefers-reduced-motion:reduce){body.role-tenant #main .page-fade>*{animation:none!important}}
 </style>
+<style id="rf-viewas-css">
+#rfVA{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:9000;display:none;align-items:center;gap:10px;padding:7px 8px 7px 14px;border-radius:99px;background:#1F2A37;color:#fff;font-size:13px;font-weight:650;box-shadow:0 12px 28px -12px rgba(0,0,0,.6);max-width:calc(100vw - 24px);white-space:nowrap}
+#rfVA.on{display:flex}
+#rfVA button{border:0;border-radius:99px;padding:7px 14px;background:#F2B24C;color:#2B1B00;font:inherit;font-weight:750;cursor:pointer}
+.nav-item.rf-va-item{margin-top:8px;border-top:1px solid var(--line);border-radius:0 0 14px 14px;padding-top:14px}
+@media(max-width:899px){#rfVA{top:auto;bottom:calc(84px + env(safe-area-inset-bottom,0px))}}
+</style>
+<script id="rf-viewas">
+(function(){
+  /* landlord can open the caretaker portal exactly as the caretaker sees it, and come back with one tap */
+  var bar=document.createElement('div'); bar.id='rfVA'; bar.innerHTML='<span>Viewing as caretaker</span><button type="button">Back to landlord</button>'; document.body.appendChild(bar);
+  function persist(){ try{ localStorage.setItem('rf_session',JSON.stringify(session)); }catch(e){} }
+  window.rfViewAs=function(role){
+    if(!session) return;
+    if(role==='caretaker'&&session.role==='landlord'){ session.__real='landlord'; session.role='caretaker'; }
+    else if(role==='landlord'&&session.__real==='landlord'){ session.role='landlord'; delete session.__real; }
+    else return;
+    persist(); try{ closeSidebar(); }catch(e){} enterApp(); sync();
+  };
+  bar.querySelector('button').onclick=function(){ rfViewAs('landlord'); };
+  function sync(){ bar.classList.toggle('on',!!(session&&session.__real==='landlord'&&session.role==='caretaker')); var r=document.getElementById('whoRole'); if(r&&session&&session.__real) r.textContent='Caretaker view'; }
+  var ob=window.buildNav;
+  window.buildNav=function(){
+    ob.apply(this,arguments);
+    var nav=document.getElementById('navItems'); if(!nav||!session) return;
+    if(session.role==='landlord'){
+      nav.insertAdjacentHTML('beforeend','<div class="nav-item rf-va-item" onclick="rfViewAs(\'caretaker\')"><span class="dot"></span>Caretaker view</div>');
+    } else if(session.__real==='landlord'&&session.role==='caretaker'){
+      nav.insertAdjacentHTML('beforeend','<div class="nav-item rf-va-item" onclick="rfViewAs(\'landlord\')"><span class="dot"></span>Back to landlord</div>');
+    }
+    sync();
+  };
+  if(session&&session.__real) setTimeout(sync,300);
+})();
+</script>
 </body>
 </html>
