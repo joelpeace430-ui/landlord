@@ -19792,6 +19792,10 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
     }
     sync();
   };
+  /* safety net: whatever rebuilds the sidebar, make sure the button is there */
+  function ensure(){ try{ if(session&&(session.role==='landlord'||session.__real)&&!document.getElementById('rfVAbtn')&&document.getElementById('navItems')&&document.getElementById('navItems').children.length) window.buildNav(); }catch(e){} }
+  var nv=document.getElementById('navItems'); if(nv) new MutationObserver(function(){ setTimeout(ensure,0); }).observe(nv,{childList:true});
+  setInterval(ensure,2500);
   if(session&&session.__real) setTimeout(sync,300);
 })();
 </script>
