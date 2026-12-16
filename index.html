@@ -8034,7 +8034,7 @@ document.addEventListener('touchstart',e=>{ if(!e.target.closest('.rg-seg,.rg-ca
   window.ctDel=id=>{ const l=myLl(), i=l.expenses.findIndex(e=>e.id===id); if(i<0) return; if(!confirm('Remove this expense?')) return; l.expenses.splice(i,1); persist(); renderCaretaker(); };
   window.ctPolicy=v=>{ SET.agency.evidence=v; setSave(); sToast('Saved'); };
   window.ctAssign=(email,id)=>{ const a=accounts.find(x=>x.email===email); if(a){ a.landlordId=id; saveAccounts(); sToast('Caretaker linked'); } };
-  window.ctView=(lid,eid)=>{ const l=DATA.landlords.find(x=>x.id===lid), e=l&&l.expenses.find(x=>x.id===eid); if(!e||!e.photo) return;
+  window.ctView=(lid,eid)=>{ const l=DATA.landlords.find(x=>x.id===lid), e=l&&(l.expenses.concat(l.pendingExp||[])).find(x=>x.id===eid); if(!e||!e.photo) return;
     let o=document.getElementById('ct-view'); if(o) o.remove(); o=document.createElement('div'); o.id='ct-view'; o.onclick=ev=>{ if(ev.target===o||ev.target.closest('.ctv-x')) o.remove(); };
     o.innerHTML='<div class="ctv"><button class="ctv-x" type="button">Close ✕</button><img src="'+e.photo+'" alt="Evidence"><div class="ctv-d"><b>'+E(e.label)+' · '+money(e.amount)+'</b><small>'+E(l.name)+' · '+E(e.who||'Caretaker')+' · '+when(e.date)+(e.note?'<br>'+E(e.note):'')+'</small></div></div>'; document.body.appendChild(o); };
   /* caretaker entries shown to the agent, finance and landlords */
@@ -9150,7 +9150,7 @@ window.rfGreet=function(short,voice){
       return {id:id,agency_id:ag,landlord_id:lid,plot_id:t.plot?K(t.plot):null,name:t.name,unit:t.unit,acct:t.acct==null?null:String(t.acct),rent:Number(t.rent)||0,
         extra:Object.assign(omit(t,['name','unit','acct','rent','plot']),{_i:i})};
     });
-    var expenses=(L.expenses||[]).map(function(e,i){ return {id:K(e.id||(L.id+':e'+i)),agency_id:ag,landlord_id:lid,label:e.label,amount:Number(e.amount)||0,extra:Object.assign(omit(e,['id','label','amount','photo']),{_i:i})}; });
+    var expenses=(L.expenses||[]).concat(L.pendingExp||[]).map(function(e,i){ return {id:K(e.id||(L.id+':e'+i)),agency_id:ag,landlord_id:lid,label:e.label,amount:Number(e.amount)||0,extra:Object.assign(omit(e,['id','label','amount','photo']),{_i:i})}; });
     return {landlord:landlord,plots:plots,tenants:tenants,expenses:expenses};
   }
   function fromRows(lr,pr,tr,er){
@@ -9158,14 +9158,14 @@ window.rfGreet=function(short,voice){
     var byI=function(a,b){ return ((a.extra||{})._i||0)-((b.extra||{})._i||0); };
     var out=lr.slice().sort(byI).map(function(r){
       var L={id:s(r.id),name:r.name,plots:[],commissionRate:0,caretakerRate:Number(r.caretaker_rate),expenses:[],tenants:[]};
-      Object.assign(L,omit(r.extra||{},['_i'])); L.plots=[]; L.expenses=[]; L.tenants=[]; return L;
+      Object.assign(L,omit(r.extra||{},['_i'])); L.plots=[]; L.expenses=[]; L.pendingExp=[]; L.tenants=[]; return L;
     });
     var map={}; out.forEach(function(L){ map[L.id]=L; });
     pr.slice().sort(byI).forEach(function(r){ var L=map[s(r.landlord_id)]; if(L) L.plots.push(Object.assign({id:s(r.id),name:r.name,houses:r.houses||0},omit(r.extra||{},['_i']))); });
     tr.slice().sort(byI).forEach(function(r){ var L=map[s(r.landlord_id)]; if(!L) return;
       var t={name:r.name,unit:r.unit,rent:Number(r.rent)}; if(r.acct!=null) t.acct=r.acct; if(r.plot_id!=null) t.plot=s(r.plot_id);
       L.tenants.push(Object.assign(t,omit(r.extra||{},['_i']))); });
-    er.slice().sort(byI).forEach(function(r){ var L=map[s(r.landlord_id)]; if(L) L.expenses.push(Object.assign({id:s(r.id),label:r.label,amount:Number(r.amount)},omit(r.extra||{},['_i']))); });
+    er.slice().sort(byI).forEach(function(r){ var L=map[s(r.landlord_id)]; if(!L) return; var ex=Object.assign({id:s(r.id),label:r.label,amount:Number(r.amount)},omit(r.extra||{},['_i'])); (ex.status==='pending'||ex.status==='rejected'?L.pendingExp:L.expenses).push(ex); });
     return out;
   }
   async function fetchAll(t){
@@ -12634,7 +12634,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     if(!W) return; var w=W; W=null; var l=w.l||Ls()[0]; if(!l) return;
     var e={id:'ex'+Date.now(),label:w.label,amount:w.amount,date:new Date().toISOString(),by:role(),who:myName()}; if(!l.expenses) l.expenses=[];
     if(w.target&&w.target.t){ e.unit=w.target.t.unit; e.acct=w.target.t.acct; e.target='unit'; } else { e.target='plot'; if(w.target&&w.target.plot) e.plot=w.target.plot; }
-    l.expenses.push(e); saveAll();
+    window.rfExpDest(l,e).push(e); saveAll();
     tell('expense',(myName()||'The '+role())+' recorded an expense: '+w.label+' '+K(w.amount)+' for '+(e.target==='unit'?'unit '+e.unit:'the whole plot')+' ('+l.name+').',l,w.target&&w.target.t);
     toast('Expense saved'); try{ if(typeof renderCaretaker==='function'&&window.__ctPage!=='units'&&role()==='caretaker'&&0) renderCaretaker(); }catch(x){}
     return {title:'Saved',text:w.label+' '+K(w.amount)+' recorded for '+(e.target==='unit'?'unit '+e.unit:'the whole plot')+'. The landlord and agency can see it.',actions:[A('Record another',function(){ send('record expense'); })]};
@@ -12728,7 +12728,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       if(!items.length){ q('.ep-err').textContent='Add at least one expense.'; return; }
       var tg=q('.ep-tg').value, c=PL.filter(function(y){ return y.v===tg; })[0]||PL[0], l=c.l, d=q('.ep-date').value, when=d?new Date(d+'T12:00:00').toISOString():new Date().toISOString(), base=Date.now();
       if(!l.expenses) l.expenses=[];
-      items.forEach(function(i,k){ var e={id:'ex'+(base+k),label:i.label,amount:i.amount,date:when,by:role(),who:myName(),target:'plot',plot:c.pl.name}; if(c.pl.id) e.plotId=c.pl.id; l.expenses.push(e); });
+      items.forEach(function(i,k){ var e={id:'ex'+(base+k),label:i.label,amount:i.amount,date:when,by:role(),who:myName(),target:'plot',plot:c.pl.name}; if(c.pl.id) e.plotId=c.pl.id; window.rfExpDest(l,e).push(e); });
       saveAll(); var tot=items.reduce(function(a,i){ return a+i.amount; },0);
       tell('expense',(myName()||'The '+role())+' recorded '+(items.length>1?items.length+' expenses ('+items.map(function(i){ return i.label+' '+K(i.amount); }).join(', ')+', total '+K(tot)+')':'an expense: '+items[0].label+' '+K(tot))+' for '+c.pl.name+' ('+l.name+').',l,null);
       toast(items.length>1?items.length+' expenses saved':'Expense saved'); close();
@@ -13418,16 +13418,18 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
   window.ctuOpen=function(a){ if(openA!==a){ shTab='pay'; yrM=0; } openA=a; window.renderUnits(true); };
   window.ctuFilt=function(f){ filt=f; openA=null; window.renderUnits(true); };
   function ctHeroHTML(label,T,col,exp,occ,vac,total,held){
-    var n=T.length, c=ovCounts(T), pct=exp?Math.round(col/exp*100):0, owe=c.partial+c.overdue;
-    var tile=function(l,v,sub){ return '<div class="rk-tile"><div class="l">'+l+'</div><div class="v">'+v+'</div><div class="s">'+sub+'</div></div>'; };
-    var lvl=pct>=90?{k:'low',label:'Strong'}:pct>=70?{k:'med',label:'Steady'}:{k:'high',label:'Behind'};
-    var dist=[['Paid in full','paid','#8FE6C8'],['Partial','partial','#FFD27A'],['Overdue','overdue','#FF9A8F']].map(function(x){ return {t:x[0],col:x[2],c:c[x[1]]}; });
-    var gauge=riskGaugeHTML(pct,{color:'#fff'},'collected').replace('<b>'+pct+'</b>','<b>'+ovCu(pct,'pct')+'</b>');
-    return '<div class="panel rk-hero ov-hero"><div class="rk-hero-left">'+gauge+'<div class="rk-hero-title">Collection rate '+rkBadge(lvl)+'</div><div class="rk-hero-sub">'+E(label)+' · '+n+' tenant'+(n===1?'':'s')+'</div></div>'
-      +'<div class="rk-tiles">'+tile('Collected this month',ovCu(col),'of '+K(exp)+' due')+tile('Outstanding',ovCu(Math.max(0,exp-col)),owe+' tenant'+(owe===1?'':'s')+' still owe')+tile('Deposits held',ovCu(held),'across '+occ+' tenant'+(occ===1?'':'s'))+tile('Occupied units',ovCu(occ,'int')+' <small>of '+total+'</small>',vac?vac+' vacant':'Fully let')+'</div>'
-      +'<div class="rk-dist"><div class="rk-dist-h">Payment status</div><div class="rk-bar">'+dist.filter(function(d){return d.c>0;}).map(function(d){ return '<i style="width:0;background:'+d.col+'" data-w="'+(d.c/(n||1)*100)+'" title="'+d.t+': '+d.c+'"></i>'; }).join('')+'</div>'
-      +'<div class="rk-legend">'+dist.map(function(d){ return '<span><span class="dot" style="background:'+d.col+'"></span>'+d.t+'<b>'+d.c+'</b><em>'+(n?Math.round(d.c/n*100):0)+'%</em></span>'; }).join('')+'</div></div></div>';
+    var n=T.length, c=ovCounts(T), pct=exp?Math.round(col/exp*100):0, owe=c.partial+c.overdue, left=Math.max(0,exp-col);
+    var mood=pct>=90?'Strong month':pct>=70?'On track':'Behind this month';
+    var stat=function(v,l,cl){ return '<div class="ctn-s'+(cl?' '+cl:'')+'"><b>'+v+'</b><span>'+l+'</span></div>'; };
+    return '<section class="ctn-card"><div class="ctn-top"><span class="ctn-mood">'+mood+'</span><span class="ctn-pct">'+pct+'%</span></div>'
+      +'<div class="ctn-big">'+ovCu(col)+'</div><div class="ctn-of">collected of '+K(exp)+' due</div>'
+      +'<div class="ctn-track"><span class="ctn-fill" style="width:'+pct+'%"></span></div>'
+      +'<div class="ctn-stats">'+stat(owe,owe===1?'tenant owes':'tenants owe',owe?'warn':'')+stat(K(left),'still to collect','')+stat(vac,vac===1?'vacant unit':'vacant units','')+'</div></section>';
   }
+  function ctPhone(p){ p=String(p||'').replace(/[^0-9+]/g,''); if(!p) return ''; if(p[0]==='+') return p.slice(1); if(p.indexOf('254')===0) return p; if(p[0]==='0') return '254'+p.slice(1); return p; }
+  window.ctuMsg=function(u,name,amt,plot){ var ph=ctPhone(window.__ctPh&&window.__ctPh[u]); var m='Hello '+(name||'')+', a friendly reminder that rent for unit '+u+(plot?' at '+plot:'')+' has an outstanding balance of '+amt+'. Please pay when you can. Thank you.';
+    if(!ph){ if(window.sToast) sToast('No phone number saved for unit '+u); return; } window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(m),'_blank'); };
+  window.ctuCall=function(u){ var ph=window.__ctPh&&window.__ctPh[u]; if(!ph){ if(window.sToast) sToast('No phone number saved for unit '+u); return; } location.href='tel:'+String(ph).replace(/[^0-9+]/g,''); };
   window.renderUnits=function(keep){
     window.__ctPage='units'; if(openA&&keep===undefined) keep=true;
     try{ if(keep!==true&&typeof event!=='undefined'&&event&&event.currentTarget) setActiveNav(event.currentTarget); }catch(e){}
@@ -13435,9 +13437,9 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     var occ=0,vac=0,lv=0,held=0; B.rows.forEach(function(r){ vac+=r.vac; r.tenants.forEach(function(t){ occ++; if(state(t)==='leaving') lv++; held+=Number(t.deposit&&t.deposit.amount)||0; }); });
     var total=occ+vac, pct=total?Math.round(occ/total*100):0, col=0, exp=0, owing=[], attn=[];
     B.rows.forEach(function(r){ r.tenants.forEach(function(t){ var rn=+t.rent||0, pd=Math.min(rn,+t.paid||0); exp+=rn; col+=pd; var a2=t.acct||t.unit;
-      if(state(t)==='leaving') attn.push({u:t.unit,a:a2,c:'lv',t:'Leaving'}); else if(rn-pd>0){ owing.push(t); attn.push({u:t.unit,a:a2,c:'ow',t:'Owes '+K(rn-pd)}); } else if(rn-pd>0) owing.push(t); });
+      window.__ctPh=window.__ctPh||{}; window.__ctPh[String(t.unit)]=t.phone||''; if(state(t)==='leaving') attn.push({u:t.unit,a:a2,c:'lv',t:'Leaving',n:t.name,amt:rn-pd,pl:r.plot.name}); else if(rn-pd>0){ owing.push(t); attn.push({u:t.unit,a:a2,c:'ow',t:'Owes '+K(rn-pd),n:t.name,amt:rn-pd,pl:r.plot.name}); } else if(rn-pd>0) owing.push(t); });
       r.tenants.forEach(function(t){ if(state(t)==='leaving'&&(+t.rent||0)-Math.min(+t.rent||0,+t.paid||0)>0) owing.push(t); }); });
-    attn=attn.slice(0,8);
+    attn.sort(function(x,y){ return (y.amt||0)-(x.amt||0); }); attn=attn.slice(0,8);
     var allT=[]; B.rows.forEach(function(r){ allT.push.apply(allT,r.tenants); });
     var tabs=[['all','All',total],['occ','Occupied',occ],['vac','Vacant',vac],['leaving','Leaving',lv]].map(function(x){ return '<button type="button" class="cu-tab'+(filt===x[0]?' on':'')+'" onclick="ctuFilt(\''+x[0]+'\')">'+x[1]+' <b>'+x[2]+'</b></button>'; }).join('');
     var body=B.rows.map(function(r){
@@ -13449,9 +13451,13 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       items.sort(function(a,b){ return a.u.localeCompare(b.u,undefined,{numeric:true}); }); parts+=items.map(function(x){ return x.h; }).join('');
       return '<div class="panel cu-plot"><div class="panel-head"><span>'+E(r.plot.name)+'</span><span class="cu-pc">'+r.tenants.length+' of '+(r.tenants.length+r.vac)+' occupied</span></div><div class="cu-grid">'+parts+'</div></div>';
     }).join('')||'<div class="panel empty-note">Nothing here.</div>';
-    main.innerHTML='<div class="page-fade"><div class="topline"><div><h1>Units</h1><div class="ov-sub">'+E(B.l.name)+'</div></div></div>'
+    var hr=new Date().getHours(), gr=hr<12?'Good morning':hr<17?'Good afternoon':'Good evening', fn=String((session&&session.name)||'').split(' ')[0];
+    main.innerHTML='<div class="page-fade"><div class="topline ctn-head"><div><h1>'+gr+(fn?', '+E(fn):'')+'</h1><div class="ov-sub">'+E(B.l.name)+' \u00b7 '+new Date().toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long'})+'</div></div></div>'
       +ctHeroHTML(B.l.name,allT,col,exp,occ,vac,total,held)
-      +(attn.length?'<div class="panel" style="padding:16px 18px"><div class="cu-attn" style="margin:0;padding:0;border:0"><div class="cu-attn-h">Needs attention</div><div class="cu-attn-c">'+attn.map(function(x){ return '<button type="button" class="'+x.c+'" onclick="ctuOpen(\''+E(x.a)+'\')"><b>'+E(x.u)+'</b>'+x.t+'</button>'; }).join('')+'</div></div></div>':'')
+      +(attn.length?'<div class="ctn-fu"><div class="ctn-fu-h"><b>Follow up today</b><span>'+attn.length+'</span></div>'+attn.map(function(x){ var q=function(v){ return String(v==null?'':v).replace(/\\/g,'\\\\').replace(/'/g,"\\'").replace(/"/g,'&quot;'); };
+        return '<div class="ctn-r '+x.c+'"><button type="button" class="ctn-rm" onclick="ctuOpen(\''+q(x.a)+'\')"><span class="ctn-u">'+E(x.u)+'</span><span class="ctn-t"><b>'+E(x.n||('Unit '+x.u))+'</b><small>'+E(x.t)+'</small></span></button>'
+          +(x.amt>0?'<button type="button" class="ctn-i wa" aria-label="Send WhatsApp reminder" onclick="ctuMsg(\''+q(x.u)+'\',\''+q(String(x.n||'').split(' ')[0])+'\',\''+q(K(x.amt))+'\',\''+q(x.pl)+'\')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8.5 8.5 0 0 1-12.6 7.4L3 21l1.7-5.2A8.5 8.5 0 1 1 21 12z"/></svg></button>':'')
+          +'<button type="button" class="ctn-i" aria-label="Call tenant" onclick="ctuCall(\''+q(x.u)+'\')"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></svg></button></div>'; }).join('')+'</div>':'<div class="ctn-ok"><b>All caught up</b><span>Nobody owes rent and nobody is leaving.</span></div>')
       +'<div class="cu-search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input type="search" id="cu-q" placeholder="Search unit or tenant" autocomplete="off" oninput="ctuSearch(this.value)"></div>'
       +'<div class="cu-tabs">'+tabs+'</div>'+body
       +(window.RF_CT_DEMO?'<div class="panel cu-link"><div><b>Testing: sample data</b><small>'+(window.ctuDemoHas&&ctuDemoHas()?'Sample units are loaded. Remove them when you finish testing.':'Fill this portal with sample units, tenants, deposits and expenses.')+'</small></div><button type="button" class="dp-b'+(total?'':' pri')+'" onclick="'+(window.ctuDemoHas&&ctuDemoHas()?'ctuDemoClear()':'ctuDemoLoad()')+'">'+(window.ctuDemoHas&&ctuDemoHas()?'Remove':'Add sample data')+'</button></div>':'')
@@ -15899,12 +15905,12 @@ body.mf-auto #dp-dlg{display:none!important}
   function pick(m){ st.mode=m==='all'?'all':m; st.key=null; paint(false); }
   /* ---- fill the numbers, bars and list in place ---- */
   function paint(first){
-    var l=myL(), all=l.expenses||[], k=selKey(), $=function(i){ return document.getElementById(i); };
+    var l=myL(), all=(l.expenses||[]).filter(function(e){ return e.by==='caretaker'; }).concat(l.pendingExp||[]), k=selKey(), $=function(i){ return document.getElementById(i); };
     [].forEach.call($('xeSeg').querySelectorAll('button'),function(b){ var m=b.getAttribute('data-m'); b.classList.toggle('on',(m==='all'&&st.mode==='all')||(m===st.mode)); });
     $('xeSeg').setAttribute('data-i',st.mode==='this'?0:st.mode==='last'?1:st.mode==='all'?2:-1);
     var tot=sum(all,k), mine=all.filter(function(e){ return e.by==='caretaker'&&(k===null||ek(e)===k); });
     $('xeLab').textContent=name(k)+(k&&k!==cur()&&k!==last()?'':''); countTo($('xeTot'),tot);
-    $('xeSub').textContent=all.filter(function(e){ return k===null||ek(e)===k; }).length+' item'+(all.filter(function(e){ return k===null||ek(e)===k; }).length===1?'':'s')+' · '+money(mine.reduce(function(a,e){ return a+(+e.amount||0); },0))+' recorded by you';
+    $('xeSub').textContent=all.filter(function(e){ return k===null||ek(e)===k; }).length+' item'+(all.filter(function(e){ return k===null||ek(e)===k; }).length===1?'':'s')+' · '+money(mine.reduce(function(a,e){ return a+(+e.amount||0); },0))+' recorded by you'+((l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length?' · '+(l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length+' waiting for approval':'');
     /* six-month bars: tap one to open that month */
     var d=new Date(), ks=[], i; for(i=5;i>=0;i--) ks.push(mk(new Date(d.getFullYear(),d.getMonth()-i,1))); var tt=ks.map(function(x){ return sum(all,x); }), mx=Math.max.apply(null,tt.concat([1]));
     $('xeBars').innerHTML=ks.map(function(x,j){ var on=(st.mode==='this'&&x===cur())||(st.mode==='last'&&x===last())||(st.mode==='month'&&st.key===x); return '<button type="button" class="xe-b'+(on?' on':'')+'" data-k="'+x+'" title="'+kl(x)+': '+money(tt[j])+'"><u style="height:'+Math.max(6,Math.round(tt[j]/mx*100))+'%"></u><small>'+MS[+x.slice(5)-1]+'</small></button>'; }).join('');
@@ -15913,8 +15919,8 @@ body.mf-auto #dp-dlg{display:none!important}
     $('xeLH').textContent='Your entries · '+name(k);
     var rows=mine.slice().sort(function(a,b){ return new Date(b.date||0)-new Date(a.date||0); }).slice(0,60), html='', lastDay='';
     rows.forEach(function(e){ var dt=e.date?new Date(e.date):null, dl=dt&&!isNaN(dt)?dayLabel(dt):'No date', c=catOf(e); if(dl!==lastDay){ html+='<div class="xe-day">'+dl+'</div>'; lastDay=dl; }
-      var fresh=Date.now()-new Date(e.date||0).getTime()<864e5;
-      html+='<div class="xe-row" data-id="'+E(e.id)+'"><div class="xe-ic" style="--cc:'+c[2]+'">'+svg(c[1])+'</div><div class="xe-tx"><b>'+E(e.label)+'</b><small>'+(dt&&!isNaN(dt)?tm(dt):'')+(e.note?' · '+E(e.note):'')+'</small></div>'+(e.photo?'<button type="button" class="xe-th" data-v="'+E(e.id)+'"><img src="'+e.photo+'" alt="Evidence"></button>':'')+'<div class="xe-am"><b>'+money(e.amount)+'</b>'+(fresh?'<button type="button" class="xe-rm" data-d="'+E(e.id)+'">Remove</button>':'')+'</div></div>'; });
+      var fresh=Date.now()-new Date(e.date||0).getTime()<864e5||e.status==='pending'||e.status==='rejected';
+      html+='<div class="xe-row" data-id="'+E(e.id)+'"><div class="xe-ic" style="--cc:'+c[2]+'">'+svg(c[1])+'</div><div class="xe-tx"><b>'+E(e.label)+'</b><small>'+(dt&&!isNaN(dt)?tm(dt):'')+(e.note?' · '+E(e.note):'')+'</small></div>'+(e.photo?'<button type="button" class="xe-th" data-v="'+E(e.id)+'"><img src="'+e.photo+'" alt="Evidence"></button>':'')+'<div class="xe-am"><b>'+money(e.amount)+'</b>'+window.rfExpChip(e)+(fresh?'<button type="button" class="xe-rm" data-d="'+E(e.id)+'">Remove</button>':'')+'</div></div>'; });
     var en=$('xeEnt'); en.innerHTML=html||'<div class="empty-note">Nothing recorded for this period.</div>'; if(!first){ en.classList.remove('xe-in'); void en.offsetWidth; en.classList.add('xe-in'); }
     [].forEach.call(en.querySelectorAll('[data-v]'),function(b){ b.onclick=function(){ window.ctView(l.id,b.getAttribute('data-v')); }; });
     [].forEach.call(en.querySelectorAll('[data-d]'),function(b){ b.onclick=function(){ if(b.classList.contains('ask')){ del(b.getAttribute('data-d')); return; } b.classList.add('ask'); b.textContent='Tap again to remove'; setTimeout(function(){ if(b.isConnected){ b.classList.remove('ask'); b.textContent='Remove'; } },3000); }; }); }
@@ -15924,10 +15930,10 @@ body.mf-auto #dp-dlg{display:none!important}
     if(amt<=0){ err.textContent='Enter the amount spent.'; return; } if(p==='required'&&!st.photo){ err.textContent='A photo is required for every expense.'; return; }
     var d=dv?new Date(dv+'T'+tm(new Date())+':00'):new Date(); if(isNaN(d)||d>new Date(Date.now()+6e4)){ err.textContent='Pick a date that is not in the future.'; return; }
     var entry={id:'ex'+Date.now(),label:label,amount:amt,date:d.toISOString(),note:$('xeNote').value.trim(),by:'caretaker',who:session.name,cat:CATS.some(function(c){ return c[0]===st.cat; })?st.cat:'Other'}; if(st.photo&&p!=='off') entry.photo=st.photo;
-    l.expenses.push(entry); if(!persist()){ l.expenses.pop(); err.textContent='Storage on this device is full, so the expense was not saved. Ask the landlord to back up and clear old photos.'; return; }
-    sToast('Expense saved'); var k=mk(d); if(k===cur()) { st.mode='this'; st.key=null; } else if(k===last()){ st.mode='last'; st.key=null; } else { st.mode='month'; st.key=k; }
+    var dest=window.rfExpDest(l,entry); dest.push(entry); if(!persist()){ dest.pop(); err.textContent='Storage on this device is full, so the expense was not saved. Ask the landlord to back up and clear old photos.'; return; }
+    sToast(entry.status==='pending'?'Saved. Waiting for your landlord to approve it':'Expense saved'); var k=mk(d); if(k===cur()) { st.mode='this'; st.key=null; } else if(k===last()){ st.mode='last'; st.key=null; } else { st.mode='month'; st.key=k; }
     $('xeAmt').value=''; $('xeNote').value=''; $('xeOther').value=''; st.cat=''; [].forEach.call($('xeCats').children,function(x){ x.classList.remove('on'); }); $('xeOther').style.display='none'; noPhoto(); err.textContent=''; toggle(); paint(false); }
-  function del(id){ var l=myL(), i=(l.expenses||[]).findIndex(function(e){ return e.id===id; }); if(i<0) return; l.expenses.splice(i,1); persist(); sToast('Expense removed'); paint(false); }
+  function del(id){ var l=myL(), arr=(l.pendingExp||[]).some(function(e){ return e.id===id; })?l.pendingExp:l.expenses, i=(arr||[]).findIndex(function(e){ return e.id===id; }); if(i<0) return; arr.splice(i,1); persist(); sToast('Expense removed'); paint(false); }
   window.ctDel=function(id){ del(id); };
 })();
 
@@ -19810,6 +19816,118 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
   var nv=document.getElementById('navItems'); if(nv) new MutationObserver(function(){ setTimeout(ensure,0); }).observe(nv,{childList:true});
   setInterval(ensure,2500);
   if(session&&session.__real) setTimeout(sync,300);
+})();
+</script>
+<style id="rf-ct-renovate">
+/* ===== Caretaker home: made for one hand, outdoors ===== */
+.ctn-head h1{font-size:clamp(24px,6.4vw,32px);letter-spacing:-.03em}
+.ctn-card{position:relative;overflow:hidden;border-radius:26px;padding:20px 20px 18px;color:#fff;background:radial-gradient(120% 90% at 100% 0%,rgba(143,230,200,.22),transparent 60%),linear-gradient(160deg,#1F6B5A,#134238);box-shadow:0 20px 40px -26px rgba(8,30,26,.75)}
+.ctn-top{display:flex;justify-content:space-between;align-items:center}
+.ctn-mood{font-size:14px;font-weight:700;padding:6px 12px;border-radius:99px;background:rgba(255,255,255,.14)}
+.ctn-pct{font-size:15px;font-weight:750;color:#BFF1DE}
+.ctn-big{margin-top:16px;font-size:clamp(38px,11vw,50px);line-height:1;font-weight:780;letter-spacing:-.035em;font-variant-numeric:tabular-nums}
+.ctn-of{margin-top:6px;font-size:14px;color:rgba(255,255,255,.75);font-weight:600}
+.ctn-track{height:8px;border-radius:8px;background:rgba(255,255,255,.18);overflow:hidden;margin:16px 0 14px}
+.ctn-track .ctn-fill{display:block;height:100%;border-radius:8px;background:#8FE6C8;transform-origin:left;animation:ctnFill .9s .1s cubic-bezier(.22,1,.36,1) both}
+@keyframes ctnFill{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.ctn-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ctn-s{padding:10px 10px 9px;border-radius:14px;background:rgba(0,0,0,.2)}
+.ctn-s b{display:block;font-size:17px;font-weight:750;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ctn-s span{display:block;margin-top:2px;font-size:12px;color:rgba(255,255,255,.72);font-weight:600}
+.ctn-s.warn b{color:#FFC9BC}
+.ctn-fu{margin-top:14px;border-radius:22px;background:var(--panel);border:1px solid var(--line);padding:6px 6px 8px}
+.ctn-fu-h{display:flex;justify-content:space-between;align-items:center;padding:12px 12px 8px}
+.ctn-fu-h b{font-size:16px;letter-spacing:-.01em}.ctn-fu-h span{min-width:24px;height:24px;padding:0 8px;display:grid;place-items:center;border-radius:99px;background:rgba(214,84,63,.14);color:#D6543F;font-size:13px;font-weight:750}
+.ctn-r{display:flex;align-items:center;gap:6px;padding:3px 6px 3px 0;border-radius:16px}
+.ctn-r+.ctn-r{border-top:1px solid var(--line)}
+.ctn-rm{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:10px 8px 10px 10px;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;border-radius:14px}
+.ctn-rm:active{background:var(--panel-2)}
+.ctn-u{flex:none;min-width:44px;height:44px;padding:0 6px;display:grid;place-items:center;border-radius:14px;background:rgba(214,84,63,.13);color:#D6543F;font-weight:800;font-size:15px}
+.ctn-r.lv .ctn-u{background:rgba(242,178,76,.18);color:#B7791F}
+.ctn-t{min-width:0;display:flex;flex-direction:column;gap:2px}
+.ctn-t b{font-size:15.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ctn-t small{font-size:13.5px;color:var(--ink-soft);font-weight:650}
+.ctn-r.ow .ctn-t small{color:#D6543F}
+.ctn-i{flex:none;width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:50%;background:var(--panel);color:var(--teal-ink,#2E8F7B);cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1),background-color .2s}
+.ctn-i.wa{color:#1FA855}.ctn-i:active{transform:scale(.92)}.ctn-i:hover{background:var(--panel-2)}
+.ctn-ok{margin-top:14px;padding:18px;border-radius:22px;background:var(--teal-dim);display:flex;flex-direction:column;gap:3px}
+.ctn-ok b{font-size:16px;color:var(--teal-ink,#2E8F7B)}.ctn-ok span{font-size:14px;color:var(--ink-soft)}
+.ctn-head+.ctn-card,.ctn-card+.ctn-fu{animation:none}
+@media(min-width:900px){.ctn-card{padding:26px 28px 22px}.ctn-stats{max-width:560px}}
+@media (prefers-reduced-motion:reduce){.ctn-track i{animation:none}}
+</style>
+<style id="rf-appr-css">
+.xe-chip{display:inline-block;margin-left:0;margin-top:5px;padding:3px 9px;border-radius:99px;font-size:11.5px;font-weight:750}
+.xe-chip.pending{background:rgba(242,178,76,.2);color:#B7791F}.xe-chip.rejected{background:rgba(214,84,63,.14);color:#D6543F}.xe-chip.approved{background:rgba(47,158,115,.15);color:#2F9E73}
+.xe-am{display:flex;flex-direction:column;align-items:flex-end}
+.ap{margin:0 0 14px;padding:6px 6px 8px;border-radius:22px;background:var(--panel);border:1px solid color-mix(in srgb,#F2B24C 55%,var(--line))}
+.ap-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 12px 6px}
+.ap-h b{font-size:16px;letter-spacing:-.01em}.ap-h span{min-width:24px;height:24px;padding:0 8px;display:grid;place-items:center;border-radius:99px;background:rgba(242,178,76,.22);color:#B7791F;font-size:13px;font-weight:750}
+.ap-sub{padding:0 12px 8px;font-size:13.5px;color:var(--ink-soft);line-height:1.45}
+.ap-r{display:flex;align-items:center;gap:10px;padding:10px 8px 10px 10px;border-top:1px solid var(--line)}
+.ap-th{flex:none;width:44px;height:44px;border-radius:12px;background:var(--panel-2);display:grid;place-items:center;overflow:hidden;border:0;padding:0;color:var(--ink-soft)}
+.ap-th img{width:100%;height:100%;object-fit:cover}.ap-th svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ap-t{flex:1;min-width:0}.ap-t b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ap-t small{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px}
+.ap-a{font-weight:800;font-size:15px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.ap-b{display:flex;gap:6px;margin-left:4px}
+.ap-b button{height:38px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font:inherit;font-size:13.5px;font-weight:700;cursor:pointer;transition:transform .16s cubic-bezier(.22,1,.36,1)}
+.ap-b button:active{transform:scale(.95)}.ap-b .yes{background:#1B6354;border-color:#1B6354;color:#fff}.ap-b .no{color:#D6543F}
+.ap-f{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px 4px;border-top:1px solid var(--line);font-size:13.5px;color:var(--ink-soft);font-weight:600}
+.ap-f label{display:flex;align-items:center;gap:10px;cursor:pointer}.ap-f input{width:18px;height:18px;accent-color:#1B6354}
+.ap-f button{border:0;background:none;color:var(--teal-ink,#2E8F7B);font:inherit;font-weight:750;font-size:13.5px;cursor:pointer;padding:8px}
+.rf-nb{margin-left:auto;min-width:20px;height:20px;padding:0 6px;border-radius:99px;background:#F2B24C;color:#2B1B00;font-size:12px;font-weight:800;display:inline-grid;place-items:center}
+@media(max-width:600px){.ap-r{flex-wrap:wrap}.ap-b{width:100%;margin:2px 0 0}.ap-b button{flex:1}}
+</style>
+<script id="rf-appr">
+/* Caretaker expenses wait for the landlord's approval and stay out of every financial total until approved. */
+(function(){
+  function role(){ return (session&&session.role)||''; }
+  function esc(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); }
+  function money(n){ return 'KSh '+Math.round(+n||0).toLocaleString('en-KE'); }
+  function save(){ try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) window.rfSyncNow(); }catch(e){} }
+  /* where a new expense goes: caretaker entries wait unless the landlord chose to count them automatically */
+  window.rfExpDest=function(l,e){
+    if(!l.expenses) l.expenses=[]; if(!l.pendingExp) l.pendingExp=[];
+    if(e&&e.by==='caretaker'&&!l.ctAuto){ e.status='pending'; return l.pendingExp; }
+    if(e&&e.by==='caretaker') e.status='approved';
+    return l.expenses;
+  };
+  window.rfExpChip=function(e){ var s=e&&e.status; if(!s) return ''; return '<span class="xe-chip '+s+'">'+(s==='pending'?'Waiting for approval':s==='rejected'?'Not approved':'Approved')+'</span>'; };
+  function myLs(){ return (DATA.landlords||[]).filter(function(l){ return role()!=='landlord'||!session.landlordId||l.id===session.landlordId||true; }); }
+  function pendingAll(){ var r=[]; (DATA.landlords||[]).forEach(function(l){ (l.pendingExp||[]).forEach(function(e){ if(e.status==='pending') r.push({l:l,e:e}); }); }); return r; }
+  window.rfApprove=function(lid,id,yes){
+    var l=DATA.landlords.filter(function(x){ return x.id===lid; })[0]; if(!l) return; var i=(l.pendingExp||[]).findIndex(function(e){ return e.id===id; }); if(i<0) return;
+    var e=l.pendingExp.splice(i,1)[0];
+    if(yes){ e.status='approved'; e.approvedOn=new Date().toISOString(); (l.expenses=l.expenses||[]).push(e); }
+    else { e.status='rejected'; l.pendingExp.push(e); }
+    save(); if(window.sToast) sToast(yes?'Approved. It now counts in your finances':'Declined. It stays out of your finances'); refresh();
+  };
+  window.rfApproveAll=function(){ pendingAll().forEach(function(x){ var l=x.l,i=l.pendingExp.indexOf(x.e); if(i>=0){ l.pendingExp.splice(i,1); x.e.status='approved'; x.e.approvedOn=new Date().toISOString(); (l.expenses=l.expenses||[]).push(x.e); } }); save(); if(window.sToast) sToast('All approved'); refresh(); };
+  window.rfCtAuto=function(on){ (DATA.landlords||[]).forEach(function(l){ l.ctAuto=!!on; }); if(on){ rfApproveAll(); } else save(); refresh(); };
+  function when(d){ try{ return new Date(d).toLocaleDateString('en-GB',{day:'numeric',month:'short'}); }catch(e){ return ''; } }
+  function panel(){
+    var list=pendingAll(); var auto=(DATA.landlords||[]).some(function(l){ return l.ctAuto; });
+    if(!list.length&&!auto) return '<div class="ap" style="padding:0"><div class="ap-f" style="border:0;padding:12px 16px"><label><input type="checkbox" onchange="rfCtAuto(this.checked)"> Count caretaker expenses in my finances automatically</label></div></div>';
+    if(!list.length) return '<div class="ap" style="padding:0"><div class="ap-f" style="border:0;padding:12px 16px"><label><input type="checkbox" checked onchange="rfCtAuto(this.checked)"> Count caretaker expenses in my finances automatically</label></div></div>';
+    return '<div class="ap"><div class="ap-h"><b>Waiting for your approval</b><span>'+list.length+'</span></div><div class="ap-sub">Your caretaker recorded these. They are not in your finances until you approve them.</div>'
+      +list.sort(function(a,b){ return new Date(b.e.date||0)-new Date(a.e.date||0); }).map(function(x){ var e=x.e,l=x.l;
+        return '<div class="ap-r"><button type="button" class="ap-th" '+(e.photo?'onclick="ctView(\''+esc(l.id)+'\',\''+esc(e.id)+'\')" aria-label="View photo"':'disabled')+'>'+(e.photo?'<img src="'+e.photo+'" alt="Evidence">':'<svg viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2zM9 8h6M9 12h6"/></svg>')+'</button>'
+          +'<div class="ap-t"><b>'+esc(e.label)+'</b><small>'+esc(e.who||'Caretaker')+' · '+when(e.date)+(e.note?' · '+esc(e.note):'')+(e.photo?'':' · no photo')+'</small></div><div class="ap-a">'+money(e.amount)+'</div>'
+          +'<div class="ap-b"><button type="button" class="no" onclick="rfApprove(\''+esc(l.id)+'\',\''+esc(e.id)+'\',false)">Decline</button><button type="button" class="yes" onclick="rfApprove(\''+esc(l.id)+'\',\''+esc(e.id)+'\',true)">Approve</button></div></div>'; }).join('')
+      +'<div class="ap-f"><label><input type="checkbox" '+(auto?'checked':'')+' onchange="rfCtAuto(this.checked)"> Always count caretaker expenses</label>'+(list.length>1?'<button type="button" onclick="rfApproveAll()">Approve all</button>':'')+'</div></div>';
+  }
+  function place(){
+    if(role()!=='landlord') return; var pf=document.querySelector('#main .page-fade'); if(!pf) return; var h=pf.querySelector('.topline h1'); if(!h||!/^Expenses$/i.test(h.textContent.trim())) return;
+    var old=pf.querySelector('.ap'); if(old) old.remove(); var tl=pf.querySelector('.topline'); if(tl) tl.insertAdjacentHTML('afterend',panel()); }
+  function badge(){
+    var n=role()==='landlord'?pendingAll().length:0;
+    [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(it){ var b=it.querySelector('.rf-nb'); if(!/^Expenses/.test(it.textContent.replace(/\d+$/,'').trim())){ return; }
+      if(n){ if(!b){ b=document.createElement('span'); b.className='rf-nb'; it.appendChild(b); } if(b.textContent!==String(n)) b.textContent=n; } else if(b) b.remove(); }); }
+  function refresh(){ place(); badge(); }
+  window.rfApprRefresh=refresh;
+  var mn=document.getElementById('main'); if(mn) new MutationObserver(function(){ setTimeout(refresh,0); }).observe(mn,{childList:true});
+  var nv=document.getElementById('navItems'); if(nv) new MutationObserver(function(){ setTimeout(badge,0); }).observe(nv,{childList:true});
+  setInterval(badge,4000); setTimeout(refresh,500);
 })();
 </script>
 </body>
