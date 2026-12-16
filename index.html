@@ -4719,7 +4719,7 @@ function renderSettings(sub){
     +(full?`<div class="sg-t">Business</div><div class="sg">${M('ag','Agency','Name, contact and receipt footer',"renderSettings('agency')",'teal',SE(SET.agency.name)||'Not set',SET.agency.name?'':'warn')}${M('py','Payments','Paybill per landlord, account per unit',"renderSettings('payments')",'blue',payN+' of '+DATA.landlords.length+' set',payN===DATA.landlords.length?'on':'')}${M('ct','Caretaker','Expense photos and caretaker logins',"renderSettings('caretaker')",'violet',evLab)}${session.role==='agent'&&window.rfLuCount?M('lu','Link up','Connect landlords, caretakers and staff',"renderSettings('linkup')",'teal',rfLuCount()?rfLuCount()+' waiting':'',rfLuCount()?'warn':''):''}</div>
     ${(session.role==='agent'||session.role==='finance')?`<div class="sg-t">Bulk actions</div><div class="sg">${M('rm','Remind unpaid','Message every tenant who has not paid',"rfBulk()",'teal','')}${M('db','Print all receipts','One printout for every paid tenant',"rfPrintAllReceipts()",'blue','')}${M('py','Send invoices','Invoice every tenant who owes',"rfInvoiceBulk()",'amber','')}</div>`:''}
     <div class="sg-t">Money</div><div class="sg">${M('cm','Commission & fees','Agent and caretaker rates',"renderSettings('commission')",'amber',SET.commission.agent+'% · '+SET.commission.caretaker+'%')}${M('lt','Late fees','Grace period and penalty',"renderSettings('late')",'rose',SET.late.on?'On':'Off',SET.late.on?'on':'')}${M('rm','Reminders','Rent due and overdue messages',"renderSettings('reminders')",'teal',remVal,remKind)}</div>
-    <div class="sg-t">Workspace</div><div class="sg">${session.role==='landlord'?M('ai','Import units with AI','Paste a list, AI sets it up',"rfImport.open()",'teal','')+M('qr','Caretaker',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'You manage it yourself':l&&l.solo===false?(l.ctAccess==='expenses'?'Expenses only · link or QR code':'Full access · link or QR code'):'Manage alone or connect one';})(),"rfCare.open()",'violet',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'Solo':'';})())+M('mo','Move-outs','Deposits, refunds and tenants leaving',"renderMoveouts()",'amber',(function(){var c=0;try{(DATA.landlords||[]).forEach(function(l){if(l.id===session.landlordId)(l.tenants||[]).forEach(function(t){if(t.moveOut&&t.moveOut.status!=='refunded')c++;});});}catch(e){}return c?c+' leaving':'';})(),'warn')+M('mp','M-Pesa payments','Your Paybill and rent collection',"rfMpesaPage()",'green','')+M('db','Sample data','Fill the account with test plots, tenants and payments',"(window.ldDemoHas&&ldDemoHas()?ldDemoClear():ldDemoLoad());renderSettings()",'slate',(window.ldDemoHas&&ldDemoHas())?'Remove':'Add'):''}${(session.role==='agent'||session.role==='landlord')?M('tm','Team & access','Caretaker and tenant logins',"renderSettings('team')",'blue',nPeople+(nPeople===1?' person':' people')):''}${M('db','Data & backup','Export, restore and reset',"renderSettings('data')",'slate','')}</div>`:'')
+    <div class="sg-t">Workspace</div><div class="sg">${session.role==='landlord'?M('ai','Import units with AI','Paste a list, AI sets it up',"rfImport.open()",'teal','')+M('qr','Caretaker',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'You manage it yourself':l&&l.solo===false?(l.ctAccess==='full'?'Full access · link or QR code':'Expenses only · link or QR code'):'Manage alone or connect one';})(),"rfCare.open()",'violet',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'Solo':'';})())+M('mo','Move-outs','Deposits, refunds and tenants leaving',"renderMoveouts()",'amber',(function(){var c=0;try{(DATA.landlords||[]).forEach(function(l){if(l.id===session.landlordId)(l.tenants||[]).forEach(function(t){if(t.moveOut&&t.moveOut.status!=='refunded')c++;});});}catch(e){}return c?c+' leaving':'';})(),'warn')+M('mp','M-Pesa payments','Your Paybill and rent collection',"rfMpesaPage()",'green','')+M('db','Sample data','Fill the account with test plots, tenants and payments',"(window.ldDemoHas&&ldDemoHas()?ldDemoClear():ldDemoLoad());renderSettings()",'slate',(window.ldDemoHas&&ldDemoHas())?'Remove':'Add'):''}${(session.role==='agent'||session.role==='landlord')?M('tm','Team & access','Caretaker and tenant logins',"renderSettings('team')",'blue',nPeople+(nPeople===1?' person':' people')):''}${M('db','Data & backup','Export, restore and reset',"renderSettings('data')",'slate','')}</div>`:'')
     ;
   } else if(sub==='agency'){
     h=head('Agency')+(session.role==='agent'?`<div class="sg-t">System logo</div><div class="sg"><div class="sg-field" style="gap:14px;align-items:center"><span style="width:56px;height:56px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:650;font-size:20px;background:${SET.agency.logo?'var(--panel-2) center/contain no-repeat url(\''+SET.agency.logo+'\')':'linear-gradient(160deg,var(--teal),#1E4A44)'};border:1px solid var(--line)">${SET.agency.logo?'':'RF'}</span><span style="flex:1;font-size:14px;color:var(--ink-soft)">Shown on the sign-in screen, the sidebar and the browser tab.</span></div>
@@ -13427,7 +13427,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       +'<div class="ctn-stats">'+stat(owe,owe===1?'tenant owes':'tenants owe',owe?'warn':'')+stat(K(left),'still to collect','')+stat(vac,vac===1?'vacant unit':'vacant units','')+'</div></section>';
   }
   function ctPhone(p){ p=String(p||'').replace(/[^0-9+]/g,''); if(!p) return ''; if(p[0]==='+') return p.slice(1); if(p.indexOf('254')===0) return p; if(p[0]==='0') return '254'+p.slice(1); return p; }
-  window.ctuMsg=function(u,name,amt,plot){ var ph=ctPhone(window.__ctPh&&window.__ctPh[u]); var m='Hello '+(name||'')+', a friendly reminder that rent for unit '+u+(plot?' at '+plot:'')+' has an outstanding balance of '+amt+'. Please pay when you can. Thank you.';
+  window.ctuMsg=function(u,name,amt,plot){ var ph=ctPhone(window.__ctPh&&window.__ctPh[u]); var m='Hello '+(name||'')+', a friendly reminder that rent for unit '+u+(plot?' at '+plot:'')+' has an outstanding balance'+(amt==='*'?'':' of '+amt)+'. Please pay when you can. Thank you.';
     if(!ph){ if(window.sToast) sToast('No phone number saved for unit '+u); return; } window.open('https://wa.me/'+ph+'?text='+encodeURIComponent(m),'_blank'); };
   window.ctuCall=function(u){ var ph=window.__ctPh&&window.__ctPh[u]; if(!ph){ if(window.sToast) sToast('No phone number saved for unit '+u); return; } location.href='tel:'+String(ph).replace(/[^0-9+]/g,''); };
   window.renderUnits=function(keep){
@@ -15155,16 +15155,17 @@ body.role-caretaker .rk-hero .rk-tile{min-height:112px}
   function E(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
   function close(){ var o=document.getElementById('rf-care'); if(o) o.remove(); }
   function paint(){
-    var l=myL(), solo=l&&l.solo===true, conn=l&&l.solo===false, acc=(l&&l.ctAccess)||'full', o=document.getElementById('rf-care'); if(!o){ o=document.createElement('div'); o.id='rf-care'; document.body.appendChild(o); }
+    var l=myL(), solo=l&&l.solo===true, conn=l&&l.solo===false, acc=(l&&l.ctAccess)||'expenses', o=document.getElementById('rf-care'); if(!o){ o=document.createElement('div'); o.id='rf-care'; document.body.appendChild(o); }
     o.innerHTML='<div class="imp-card" style="max-width:560px"><div class="imp-top"><div><b>Who looks after your property?</b><span>You can change this any time.</span></div><button type="button" class="imp-x" onclick="rfCare.close()" aria-label="Close">×</button></div>'
       +'<button type="button" class="cc-opt'+(solo?' on':'')+'" onclick="rfCare.set(true)"><i class="cc-r"></i><div><b>I will manage it myself</b><span>No caretaker needed. You record expenses, deposits and move-outs yourself, and keep the full payout.</span></div></button>'
       +'<button type="button" class="cc-opt'+(conn?' on':'')+'" onclick="rfCare.set(false)"><i class="cc-r"></i><div><b>Connect a caretaker</b><span>Send a link or show a QR code. They get their own login for units, tenants and expenses, and their commission is counted in your payout.</span></div></button>'
-      +(conn?'<div class="cc-acc"><div class="cc-h">What can your caretaker do?</div><button type="button" class="cc-opt sm'+(acc==='full'?' on':'')+'" onclick="rfCare.access(\'full\')"><i class="cc-r"></i><div><b>Full access</b><span>Sees units and tenants, handles inspections, move-outs and deposits, and records expenses.</span></div></button><button type="button" class="cc-opt sm'+(acc==='expenses'?' on':'')+'" onclick="rfCare.access(\'expenses\')"><i class="cc-r"></i><div><b>Expenses only</b><span>Only records expenses, with photos. Cannot see tenants, deposits or move-outs.</span></div></button><small class="cc-sm">You can change this any time. It applies to every caretaker connected to this property.</small></div><div class="imp-acts" style="justify-content:flex-start"><button type="button" class="imp-b pri" onclick="rfCare.invite()">Get link / QR code</button></div>':'')
+      +(conn?'<div class="cc-acc"><div class="cc-h">What can your caretaker do?</div><button type="button" class="cc-opt sm'+(acc==='full'?' on':'')+'" onclick="rfCare.access(\'full\')"><i class="cc-r"></i><div><b>Full access</b><span>Sees units and tenants, handles inspections, move-outs and deposits, and records expenses.</span></div></button><button type="button" class="cc-opt sm'+(acc==='expenses'?' on':'')+'" onclick="rfCare.access(\'expenses\')"><i class="cc-r"></i><div><b>Expenses only</b><span>Only records expenses, with photos. Cannot see tenants, deposits or move-outs.</span></div></button><button type="button" class="cc-opt sm'+(l.ctRent?' on':'')+'" style="margin-top:8px" onclick="rfCare.rent()"><i class="cc-r"></i><div><b>Show tenants\' rent amounts</b><span>'+(l.ctRent?'On. Your caretaker can see each tenant\'s rent, balance and deposit.':'Off. Your caretaker sees tenants and units but not any rent, balance or deposit amounts.')+'</span></div></button><small class="cc-sm">You can change this any time. It applies to every caretaker connected to this property.</small></div><div class="imp-acts" style="justify-content:flex-start"><button type="button" class="imp-b pri" onclick="rfCare.invite()">Get link / QR code</button></div>':'')
       +'<div class="imp-acts"><button type="button" class="imp-b" onclick="rfCare.close()">Done</button></div></div>'; }
   window.rfCare={
     open:function(){ paint(); }, close:close,
     set:function(solo){ var l=myL(); if(!l) return; l.solo=!!solo; apply(); save(); paint(); if(window.sToast) sToast(solo?'You are managing it yourself':'Caretaker option on'); try{ if(role()==='landlord'&&document.querySelector('#main .ov-hero')) renderLandlordOverview(l.id); }catch(e){} },
     access:function(a,quiet){ var l=myL(); if(!l) return; l.ctAccess=(a==='expenses'?'expenses':'full'); save(); if(!quiet){ paint(); if(window.sToast) sToast(a==='expenses'?'Caretaker: expenses only':'Caretaker: full access'); } },
+    rent:function(){ var l=myL(); if(!l) return; l.ctRent=!l.ctRent; save(); paint(); if(window.sToast) sToast(l.ctRent?'Caretaker can see rent amounts':'Rent amounts hidden from caretaker'); },
     quiet:function(solo){ var l=myL(); if(!l) return; l.solo=!!solo; apply(); save(); },
     invite:function(){ close(); try{ rfInv.pickLandlord('caretaker'); }catch(e){ if(window.sToast) sToast('Link sharing needs the online version'); } } };
   /* first-time question on the overview, until the landlord has answered once */
@@ -15210,7 +15211,7 @@ body.role-caretaker .rk-hero .rk-tile{min-height:112px}
       if(/\bcaretaker\b/.test(low)&&/\b(connect|invite|add|link|qr|pair|onboard|send|share|hire|register|set ?up|show)\b/.test(low)&&!/\b(commission|rate|pay|expense|unit|tenant)\b/.test(low.replace(/qr code|link/g,''))){
         try{ rfCare.quiet(false); var want=/\b(expenses? only|only (record|log|add)\w* expenses?|just (record|log|add)\w* expenses?|just expenses|limited|restricted|only expenses)\b/.test(low)?'expenses':/\b(full access|full permissions?|everything|all access|can do everything)\b/.test(low)?'full':null; if(want) rfCare.access(want,true); }catch(e){}
         var p=(window.rfInv&&rfInv.data)?rfInv.data('caretaker',null,''):Promise.resolve({error:'not available'}); attach(p);
-        return {title:'Connect your caretaker',text:MARK+'. Here is a one-time link and QR code. Send the link or let them scan the code, and their portal opens already connected to you. They get '+((window.rfCtAccessLink&&rfCtAccessLink())?'expenses-only access (they can only record expenses)':'full access')+'. Say "connect my caretaker with expenses only" to limit them.',actions:[{label:'Open full QR sheet',fn:function(){ try{ rfInv.pickLandlord('caretaker'); }catch(e){} }}]}; } } }catch(e){}
+        return {title:'Connect your caretaker',text:MARK+'. Here is a one-time link and QR code. Send the link or let them scan the code, and their portal opens already connected to you. They get '+((window.rfCtAccessLink&&rfCtAccessLink())?'full access':'expenses-only access (they can only record expenses)')+'. Say "connect my caretaker with expenses only" to limit them.',actions:[{label:'Open full QR sheet',fn:function(){ try{ rfInv.pickLandlord('caretaker'); }catch(e){} }}]}; } } }catch(e){}
     return prev?prev.apply(this,arguments):null; };
 })();
 
@@ -15905,14 +15906,14 @@ body.mf-auto #dp-dlg{display:none!important}
   function pick(m){ st.mode=m==='all'?'all':m; st.key=null; paint(false); }
   /* ---- fill the numbers, bars and list in place ---- */
   function paint(first){
-    var l=myL(), all=(l.expenses||[]).filter(function(e){ return e.by==='caretaker'; }).concat(l.pendingExp||[]), k=selKey(), $=function(i){ return document.getElementById(i); };
+    var l=myL(), all=(l.expenses||[]).concat(l.pendingExp||[]), allT=all.filter(function(e){ return e.status!=='rejected'; }), k=selKey(), $=function(i){ return document.getElementById(i); };
     [].forEach.call($('xeSeg').querySelectorAll('button'),function(b){ var m=b.getAttribute('data-m'); b.classList.toggle('on',(m==='all'&&st.mode==='all')||(m===st.mode)); });
     $('xeSeg').setAttribute('data-i',st.mode==='this'?0:st.mode==='last'?1:st.mode==='all'?2:-1);
-    var tot=sum(all,k), mine=all.filter(function(e){ return e.by==='caretaker'&&(k===null||ek(e)===k); });
+    var tot=sum(allT,k), mine=all.filter(function(e){ return e.by==='caretaker'&&(k===null||ek(e)===k); });
     $('xeLab').textContent=name(k)+(k&&k!==cur()&&k!==last()?'':''); countTo($('xeTot'),tot);
-    $('xeSub').textContent=all.filter(function(e){ return k===null||ek(e)===k; }).length+' item'+(all.filter(function(e){ return k===null||ek(e)===k; }).length===1?'':'s')+' · '+money(mine.reduce(function(a,e){ return a+(+e.amount||0); },0))+' recorded by you'+((l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length?' · '+(l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length+' waiting for approval':'');
+    $('xeSub').textContent=allT.filter(function(e){ return k===null||ek(e)===k; }).length+' item'+(allT.filter(function(e){ return k===null||ek(e)===k; }).length===1?'':'s')+' · '+money(mine.reduce(function(a,e){ return a+(+e.amount||0); },0))+' recorded by you'+((l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length?' · '+(l.pendingExp||[]).filter(function(e){ return e.status==='pending'; }).length+' waiting for approval':'');
     /* six-month bars: tap one to open that month */
-    var d=new Date(), ks=[], i; for(i=5;i>=0;i--) ks.push(mk(new Date(d.getFullYear(),d.getMonth()-i,1))); var tt=ks.map(function(x){ return sum(all,x); }), mx=Math.max.apply(null,tt.concat([1]));
+    var d=new Date(), ks=[], i; for(i=5;i>=0;i--) ks.push(mk(new Date(d.getFullYear(),d.getMonth()-i,1))); var tt=ks.map(function(x){ return sum(allT,x); }), mx=Math.max.apply(null,tt.concat([1]));
     $('xeBars').innerHTML=ks.map(function(x,j){ var on=(st.mode==='this'&&x===cur())||(st.mode==='last'&&x===last())||(st.mode==='month'&&st.key===x); return '<button type="button" class="xe-b'+(on?' on':'')+'" data-k="'+x+'" title="'+kl(x)+': '+money(tt[j])+'"><u style="height:'+Math.max(6,Math.round(tt[j]/mx*100))+'%"></u><small>'+MS[+x.slice(5)-1]+'</small></button>'; }).join('');
     [].forEach.call($('xeBars').querySelectorAll('.xe-b'),function(b){ b.onclick=function(){ var x=b.getAttribute('data-k'); if(x===cur()){ st.mode='this'; st.key=null; } else if(x===last()){ st.mode='last'; st.key=null; } else { st.mode='month'; st.key=x; } paint(false); }; });
     /* entries grouped by day */
@@ -15949,10 +15950,10 @@ body.mf-auto #dp-dlg{display:none!important}
   function myL(){ return (DATA.landlords||[]).filter(function(l){ return l.id===session.landlordId; })[0]||DATA.landlords[0]; }
   /* the link carries the landlord's choice; keep it on this device in case the property data has not arrived yet */
   try{ var q=new URLSearchParams(location.search).get('acc'); if(q) localStorage.setItem('rf_ct_acc',q==='exp'?'exp':'full'); }catch(e){}
-  function access(){ if(role()!=='caretaker') return 'full'; var l=null; try{ l=myL(); }catch(e){} if(l&&l.ctAccess) return l.ctAccess; try{ return localStorage.getItem('rf_ct_acc')==='exp'?'expenses':'full'; }catch(e){ return 'full'; } }
+  function access(){ if(role()!=='caretaker') return 'full'; var l=null; try{ l=myL(); }catch(e){} if(l&&l.ctAccess) return l.ctAccess; try{ return localStorage.getItem('rf_ct_acc')==='full'?'full':'expenses'; }catch(e){ return 'expenses'; } }
   function limited(){ return role()==='caretaker'&&access()==='expenses'; }
   window.rfCtAccess=access; window.rfCtLimited=limited;
-  window.rfCtAccessLink=function(){ try{ var l=myL(); return l&&l.ctAccess==='expenses'?'&acc=exp':''; }catch(e){ return ''; } };
+  window.rfCtAccessLink=function(){ try{ var l=myL(); return l&&l.ctAccess==='full'?'&acc=full':''; }catch(e){ return ''; } };
   var NO='Your landlord has set you up to record expenses only. Ask them if you need access to this.';
   function deny(){ if(window.sToast) sToast(NO); }
   /* 1. pages: a limited caretaker always lands on Expenses */
@@ -19928,6 +19929,38 @@ body.role-tenant .tp2 .tp-c1>*,body.role-tenant .tp2 .tp-c2>*{animation:none!imp
   var mn=document.getElementById('main'); if(mn) new MutationObserver(function(){ setTimeout(refresh,0); }).observe(mn,{childList:true});
   var nv=document.getElementById('navItems'); if(nv) new MutationObserver(function(){ setTimeout(badge,0); }).observe(nv,{childList:true});
   setInterval(badge,4000); setTimeout(refresh,500);
+})();
+</script>
+<style id="rf-ctrent-css">
+html.rf-norent .cu-uc .uc-rent,html.rf-norent .cu-uc .uc-bar,html.rf-norent .cu-uc .uc-pc,html.rf-norent .cu-uc .uc-kv{display:none!important}
+html.rf-norent #main .cu-plot .cu-tile.cu-uc{min-height:0!important;padding:14px 16px!important;gap:10px}
+html.rf-norent .ctn-big,html.rf-norent .ctn-of,html.rf-norent .ctn-track,html.rf-norent .ctn-pct{display:none!important}
+html.rf-norent .ctn-card{padding-bottom:16px}
+html.rf-norent .ctn-top{margin-bottom:14px}
+html.rf-norent .ctn-stats>*:nth-child(2){display:none}
+html.rf-norent .cu-uc .uc-foot{margin-top:8px!important;padding-top:10px!important}
+html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
+</style>
+<script id="rf-ctrent">
+/* Caretaker sees no rent, balance or deposit amounts unless the landlord switches it on (Caretaker settings). */
+(function(){
+  var RX=/KSh\s?-?[\d,]+(\.\d+)?/g, MASK='KSh ••••';
+  function myL(){ try{ return DATA.landlords.find(function(x){return x.id===session.landlordId;})||DATA.landlords[0]; }catch(e){ return null; } }
+  function on(){ try{ if(!session||session.role!=='caretaker') return false; var l=myL(); return !(l&&l.ctRent); }catch(e){ return false; } }
+  window.rfCtRent=function(){ return !on(); };
+  function skip(n){ var p=n.parentNode; if(!p||p.nodeType!==1) return true; var t=p.nodeName; if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA') return true; return !!(p.closest&&p.closest('[class*="xe-"],#sToast,.toast')); }
+  function mask(root){
+    if(!root) return; var w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT,null), n, list=[];
+    while((n=w.nextNode())){ if(RX.test(n.nodeValue)&&!skip(n)) list.push(n); RX.lastIndex=0; }
+    list.forEach(function(x){ x.nodeValue=x.nodeValue.replace(RX,MASK); });
+  }
+  var busy=false;
+  function run(){ document.documentElement.classList.toggle('rf-norent',on()); if(busy||!on()) return; busy=true; try{ mask(document.getElementById('main')); ['cu-sheet','dp-sheet'].forEach(function(i){ mask(document.getElementById(i)); }); document.querySelectorAll('.imp-card,.dp-card,[id^="dp"],[class*="cu-"]').forEach(function(e){ if(!e.closest('#main')) mask(e); }); }catch(e){} busy=false; }
+  var mo=new MutationObserver(function(){ if(!on()) return; if(window.__rfCR) return; window.__rfCR=requestAnimationFrame(function(){ window.__rfCR=0; run(); }); });
+  function start(){ mo.observe(document.body,{childList:true,subtree:true,characterData:true}); setInterval(run,1500); }
+  if(document.body) start(); else document.addEventListener('DOMContentLoaded',start);
+  /* reminders must not carry the amount to the caretaker's WhatsApp either */
+  var om=window.ctuMsg; if(typeof om==='function') window.ctuMsg=function(u,name,amt,plot){ return om.call(this,u,name,on()?'*':amt,plot); };
 })();
 </script>
 </body>
