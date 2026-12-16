@@ -12680,16 +12680,26 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     +'<div class="ep-list" aria-live="polite"></div></div>'
     +'<aside class="ep-side"><h4>Summary</h4><div class="ep-sumcard"><div class="ep-cnt">0 items</div><div class="ep-lines"></div><div class="ep-tot"><span>Total:</span><b>KSh 0</b></div>'+(role()==='caretaker'?'<div class="ep-ph2"><input class="ep-file" type="file" accept="image/*" capture="environment" hidden><button type="button" class="ep-phb">Add a photo of the receipt'+((function(){try{return SET.agency.evidence==='required'?' (required)':' (optional)';}catch(e){return '';}})())+'</button></div>':'')+'<div class="ep-err" aria-live="polite"></div><button class="ep-save" type="button" disabled>Save expenses</button></div></aside></div>';
     var inl=opt&&opt.inline, page=!inl&&!!window.rfs&&!(opt&&opt.overlay);
-    if(inl){ var en0=document.getElementById('xeEnt'); if(en0) en0.style.display='none'; o.classList.add('ep-page','on','ep-inl'); inl.innerHTML=''; inl.appendChild(o); try{ o.scrollIntoView({behavior:'smooth',block:'start'}); }catch(z){} }
+    if(inl){ var en0=document.querySelector('.xe-list'); if(en0) en0.style.display='none'; o.classList.add('ep-page','on','ep-inl'); inl.innerHTML=''; inl.appendChild(o); try{ o.scrollIntoView({behavior:'smooth',block:'start'}); }catch(z){} }
     else if(page){ rfs.reset('Record an expense','Add each expense, check the summary, then save them together.'); o.classList.add('ep-page','on'); document.getElementById('rfs-c').appendChild(o); document.getElementById('rfs').classList.add('on'); document.body.classList.add('rfs-on'); try{ var ax=document.getElementById('ai-x'); if(innerWidth<700&&ax&&document.getElementById('ai-panel')&&document.getElementById('ai-panel').classList.contains('on')) ax.click(); }catch(z){} }
     else { document.body.appendChild(o); requestAnimationFrame(function(){ o.classList.add('on'); }); }
     var q=function(c){ return o.querySelector(c); }, qa=function(c){ return [].slice.call(o.querySelectorAll(c)); };
-    var close=function(){ document.removeEventListener('keydown',kd,true); if(inl){ window.__xeNoAuto=true; o.remove(); var en1=document.getElementById('xeEnt'); if(en1) en1.style.display=''; var bb=document.getElementById('xeAddB'); if(bb) bb.style.removeProperty('display'); } else if(page){ rfs.close(); o.remove(); } else { o.classList.remove('on'); setTimeout(function(){ o.remove(); },200); } };
+    var close=function(){ document.removeEventListener('keydown',kd,true); if(inl){ window.__xeNoAuto=true; o.remove(); var en1=document.querySelector('.xe-list'); if(en1) en1.style.display=''; var bb=document.getElementById('xeAddB'); if(bb) bb.style.removeProperty('display'); } else if(page){ rfs.close(); o.remove(); } else { o.classList.remove('on'); setTimeout(function(){ o.remove(); },200); } };
     var tgName=function(){ var c=PL.filter(function(x){ return x.v===q('.ep-tg').value; })[0]||PL[0]; return (c.u?'Unit '+c.u.unit+' · ':'')+c.pl.name+(multiL?' · '+c.l.name:''); };
+    var recHTML=function(nd){
+      var c=PL.filter(function(x){ return x.v===q('.ep-tg').value; })[0]||PL[0], l=c.l, now=new Date(), ym=now.getFullYear()+'-'+now.getMonth();
+      var rec=(l.expenses||[]).filter(function(e){ return e.by==='caretaker'; }).concat(l.pendingExp||[]).filter(function(e){ var d=e.date?new Date(e.date):null; return d&&!isNaN(d)&&(d.getFullYear()+'-'+d.getMonth())===ym; }).sort(function(a,b){ return new Date(b.date)-new Date(a.date); }).slice(0,40);
+      var h='<div class="ep-lg ep-rh"><span>Recorded this month</span></div>';
+      if(!rec.length) return h+'<div class="ep-empty">'+(nd?'':'No expenses recorded yet.<br>Tap <b>Add expense</b> to start.')+'</div>';
+      var MS=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+      return h+rec.map(function(e){ var d=new Date(e.date), cat=EPC[e.cat]?e.cat:(EPC[e.label]?e.label:'Other'), fresh=e.status==='pending'||e.status==='rejected'||Date.now()-d.getTime()<864e5;
+        return '<div class="ep-it ep-rec"><i style="--c:'+(EPC[cat]||'#8a94a6')+'">'+svg(EPI[cat]||EPI.Other||'<circle cx="12" cy="12" r="8"/>',20)+'</i><span class="ep-il">'+esc(e.label)+' <em>&bull;</em> '+fm(e.amount)+'<small class="ep-rs">'+d.getDate()+' '+MS[d.getMonth()]+(e.target==='unit'?' · Unit '+esc(e.unit):(e.plot?' · '+esc(e.plot):''))+'</small></span>'+(window.rfExpChip?window.rfExpChip(e):'')+(fresh?'<button class="ep-rm2" type="button" data-rm="'+esc(e.id)+'">Remove</button>':'')+'</div>'; }).join('');
+    };
     var draw=function(){
       var tot=items.reduce(function(a,i){ return a+i.amount; },0), n=items.length;
       q('.ep-list').innerHTML='<div class="ep-lg">'+svg('<path d="M4 20V9l8-5 8 5v11zM9 20v-6h6v6"/>',20)+'<span>'+esc(tgName())+'</span></div>'
-        +(n?items.map(function(i){ return '<div class="ep-it" data-id="'+i.id+'"><i style="--c:'+EPC[i.cat]+'">'+svg(EPI[i.cat],20)+'</i><span class="ep-il">'+esc(i.label)+' <em>&bull;</em> '+fm(i.amount)+'</span><button class="ep-ic ep-ed" type="button" aria-label="Edit '+esc(i.label)+'">'+svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',17)+'</button><button class="ep-ic ep-rm" type="button" aria-label="Remove '+esc(i.label)+'">'+svg('<path d="M6 6l12 12M18 6L6 18"/>',17)+'</button></div>'; }).join(''):'<div class="ep-empty">No expenses yet.<br>Tap <b>Add expense</b> to start.</div>');
+        +(n?items.map(function(i){ return '<div class="ep-it" data-id="'+i.id+'"><i style="--c:'+EPC[i.cat]+'">'+svg(EPI[i.cat],20)+'</i><span class="ep-il">'+esc(i.label)+' <em>&bull;</em> '+fm(i.amount)+'</span><button class="ep-ic ep-ed" type="button" aria-label="Edit '+esc(i.label)+'">'+svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',17)+'</button><button class="ep-ic ep-rm" type="button" aria-label="Remove '+esc(i.label)+'">'+svg('<path d="M6 6l12 12M18 6L6 18"/>',17)+'</button></div>'; }).join(''):(inl?'':'<div class="ep-empty">No expenses yet.<br>Tap <b>Add expense</b> to start.</div>'))+(inl?recHTML(n):'');
+      [].forEach.call(o.querySelectorAll('[data-rm]'),function(b){ b.onclick=function(){ if(!b.classList.contains('ask')){ b.classList.add('ask'); b.textContent='Tap again to remove'; setTimeout(function(){ if(b.isConnected){ b.classList.remove('ask'); b.textContent='Remove'; } },3000); return; } if(window.ctDel) ctDel(b.getAttribute('data-rm')); draw(); }; });
       q('.ep-cnt').textContent=n+(n===1?' item':' items');
       q('.ep-lines').innerHTML=items.map(function(i){ return '<div><span>'+esc(i.label)+'</span><b>'+fm(i.amount)+'</b></div>'; }).join('');
       q('.ep-tot b').textContent=fm(tot);
@@ -12736,7 +12746,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       saveAll(); var tot=items.reduce(function(a,i){ return a+i.amount; },0);
       tell('expense',(myName()||'The '+role())+' recorded '+(items.length>1?items.length+' expenses ('+items.map(function(i){ return i.label+' '+K(i.amount); }).join(', ')+', total '+K(tot)+')':'an expense: '+items[0].label+' '+K(tot))+' for '+c.pl.name+' ('+l.name+').',l,null);
       toast(items.length>1?items.length+' expenses saved':'Expense saved'); close();
-      try{ var m=document.getElementById('main'); if(m&&document.getElementById('xpFW')&&window.rfXp&&rfXp.pick) rfXp.pick('this'); }catch(z){} try{ if(role()==='caretaker'&&window.renderCaretaker&&document.getElementById('xeCards')){ window.__xeNoAuto=true; renderCaretaker(); } }catch(z){}
+      try{ var m=document.getElementById('main'); if(m&&document.getElementById('xpFW')&&window.rfXp&&rfXp.pick) rfXp.pick('this'); }catch(z){} try{ if(role()==='caretaker'&&window.renderCaretaker&&document.getElementById('xeCards')){ window.__xeNoAuto=false; renderCaretaker(); } }catch(z){}
     };
     if(pre&&pre.label&&pre.amount){ var pc=QUICK.indexOf(pre.label)>-1?pre.label:'Other'; items.push({id:'i0',cat:pc,label:pre.label,amount:Math.round(+pre.amount)||0}); }
     draw();
@@ -15901,13 +15911,13 @@ body.mf-auto #dp-dlg{display:none!important}
       +'<div class="xe-lab">Note <em>(optional)</em></div><input id="xeNote" class="xe-in" maxlength="140" placeholder="e.g. Fixed leaking tap in unit B3">'
       +(p==='off'?'':'<div class="xe-lab">Photo evidence <em>'+(p==='required'?'(required)':'(optional)')+'</em></div><input id="xeFile" type="file" accept="image/*" capture="environment" hidden><div id="xePrev" class="xe-prev"><button type="button" class="xe-ph" id="xePh">'+CAM+'<span>Take or choose a photo</span></button></div>')
       +'<div id="xeErr" class="xe-err"></div><div class="xe-fa"><button type="button" class="xe-btn" id="xeCancel">Cancel</button><button type="button" class="xe-btn pri" id="xeSave">Save expense</button></div></div></div></div>'
-      +'<div class="panel xe-list"><div class="panel-head" id="xeLH">Your entries</div><div id="xeInl" class="xe-inl"></div><div id="xeEnt"></div></div></div>';
+      +'<div id="xeInl" class="panel xe-inl"></div><div class="panel xe-list"><div class="panel-head" id="xeLH">Your entries</div><div id="xeEnt"></div></div></div>';
     wire(); paint(true);
     if(!window.__xeNoAuto&&window.rfExpFormInline&&document.getElementById('xeInl')){ try{ document.getElementById('xeAddB').click(); window.scrollTo(0,0); }catch(z){} } };
   function wire(){
     var $=function(i){ return document.getElementById(i); };
     [].forEach.call($('xeSeg').querySelectorAll('button'),function(b){ b.onclick=function(){ pick(b.getAttribute('data-m')); }; });
-    $('xeAddB').onclick=function(){ var bx=$('xeInl'); if(bx&&window.rfExpFormInline){ if(bx.firstChild){ bx.innerHTML=''; var e2=$('xeEnt'); if(e2) e2.style.display=''; $('xeAddB').style.removeProperty('display'); return; } rfExpFormInline(bx); $('xeAddB').style.setProperty('display','none','important'); } else if(window.rfExpForm) rfExpForm(); else toggle(); }; $('xeCancel').onclick=toggle; $('xeSave').onclick=save;
+    $('xeAddB').onclick=function(){ var bx=$('xeInl'); if(bx&&window.rfExpFormInline){ if(bx.firstChild){ bx.innerHTML=''; var e2=document.querySelector('.xe-list'); if(e2) e2.style.display=''; $('xeAddB').style.removeProperty('display'); return; } rfExpFormInline(bx); $('xeAddB').style.setProperty('display','none','important'); } else if(window.rfExpForm) rfExpForm(); else toggle(); }; $('xeCancel').onclick=toggle; $('xeSave').onclick=save;
     [].forEach.call($('xeCats').querySelectorAll('.xe-cat'),function(b){ b.onclick=function(){ st.cat=b.getAttribute('data-c'); [].forEach.call($('xeCats').children,function(x){ x.classList.toggle('on',x===b); }); var o=$('xeOther'); o.style.display=st.cat==='Other'?'':'none'; if(st.cat==='Other') o.focus(); $('xeErr').textContent=''; }; });
     var f=$('xeFile'); if(f){ $('xePh').onclick=function(){ f.click(); }; f.onchange=function(){ var fl=f.files&&f.files[0]; if(!fl) return; resize(fl,function(d){ if(!d){ $('xeErr').textContent='I could not read that photo. Try another one.'; return; } st.photo=d; $('xeErr').textContent=''; $('xePrev').innerHTML='<div class="xe-shot"><img src="'+d+'" alt="Evidence preview"><button type="button" id="xeNo">Remove photo</button></div>'; $('xeNo').onclick=noPhoto; }); f.value=''; }; } }
   function noPhoto(){ st.photo=null; var p=document.getElementById('xePrev'); if(p){ p.innerHTML='<button type="button" class="xe-ph" id="xePh">'+CAM+'<span>Take or choose a photo</span></button>'; document.getElementById('xePh').onclick=function(){ document.getElementById('xeFile').click(); }; } }
@@ -19984,7 +19994,8 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 </script>
 <script id="rf-xe-auto">document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest("#navItems,.bottom-nav,#bnav,[class*=bnav]")) window.__xeNoAuto=false; },true);</script>
 <style id="rf-xe-cards">
-#rfExpPop.ep-inl{margin:0;padding:16px 16px 6px;border-bottom:1px solid var(--line)}#rfExpPop.ep-inl .ep-card{margin:0}
+#rfExpPop .ep-rh{margin-top:6px;opacity:.85}#rfExpPop .ep-rs{display:block;font-size:11.5px;color:var(--ink-soft);font-weight:400}#rfExpPop .ep-rec .xe-chip{margin-left:auto;flex:none}#rfExpPop .ep-rm2{margin-left:8px;border:0;background:var(--panel-2);color:var(--ink-soft);font:inherit;font-size:12px;padding:6px 10px;border-radius:10px;cursor:pointer}#rfExpPop .ep-rm2.ask{color:#e8685a}
+#xeInl:empty{display:none}#rfExpPop.ep-inl{margin:0;padding:16px}#rfExpPop.ep-inl .ep-card{margin:0}
 .ep-ph2{margin:10px 0 2px}.ep-phb{width:100%;padding:11px 12px;border-radius:14px;border:1px dashed var(--line);background:transparent;color:var(--ink-soft);font:inherit;font-size:13.5px;cursor:pointer}
 .xe-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 14px}
 .xe-cards:empty{display:none}
