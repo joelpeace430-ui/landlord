@@ -15895,14 +15895,13 @@ body.mf-auto #dp-dlg{display:none!important}
       +'<div class="panel xe-hero"><div class="xe-h1"><span id="xeLab">This month</span><b id="xeTot" class="xe-tot">'+money(0)+'</b><small id="xeSub"></small></div><div class="xe-bars" id="xeBars"></div></div>'
       +'<div class="xe-cards" id="xeCards"></div>'
       +'<button type="button" class="xe-addb" id="xeAddB"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Add an expense</span></button>'
-      +'<div id="xeInl"></div>'
       +'<div class="xe-fw" id="xeFW"><div class="xe-fi"><div class="panel xe-form"><div class="xe-lab">What was it for?</div><div class="xe-cats" id="xeCats">'+CATS.map(function(c){ return '<button type="button" class="xe-cat" data-c="'+c[0]+'" style="--cc:'+c[2]+'"><i>'+svg(c[1])+'</i><span>'+c[0].replace(' collection','')+'</span></button>'; }).join('')+'</div><input id="xeOther" class="xe-in" placeholder="Describe the expense" style="display:none">'
       +'<div class="xe-row2"><div><div class="xe-lab">Amount</div><div class="xe-amt"><span>KSh</span><input id="xeAmt" type="number" inputmode="numeric" min="0" placeholder="0"></div></div><div><div class="xe-lab">Date</div><input id="xeDate" class="xe-in" type="date" max="'+new Date().toISOString().slice(0,10)+'" value="'+new Date().toISOString().slice(0,10)+'"></div></div>'
       +'<div class="xe-lab">Which unit or property?</div><select id="xeFor" class="xe-in">'+forOpts(l)+'</select>'
       +'<div class="xe-lab">Note <em>(optional)</em></div><input id="xeNote" class="xe-in" maxlength="140" placeholder="e.g. Fixed leaking tap in unit B3">'
       +(p==='off'?'':'<div class="xe-lab">Photo evidence <em>'+(p==='required'?'(required)':'(optional)')+'</em></div><input id="xeFile" type="file" accept="image/*" capture="environment" hidden><div id="xePrev" class="xe-prev"><button type="button" class="xe-ph" id="xePh">'+CAM+'<span>Take or choose a photo</span></button></div>')
       +'<div id="xeErr" class="xe-err"></div><div class="xe-fa"><button type="button" class="xe-btn" id="xeCancel">Cancel</button><button type="button" class="xe-btn pri" id="xeSave">Save expense</button></div></div></div></div>'
-      +'<div class="panel xe-list"><div class="panel-head" id="xeLH">Your entries</div><div id="xeEnt"></div></div></div>';
+      +'<div class="panel xe-list"><div class="panel-head" id="xeLH">Your entries</div><div id="xeInl" class="xe-inl"></div><div id="xeEnt"></div></div></div>';
     wire(); paint(true); };
   function wire(){
     var $=function(i){ return document.getElementById(i); };
@@ -19983,7 +19982,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 })();
 </script>
 <style id="rf-xe-cards">
-#rfExpPop.ep-inl{margin:0 0 14px}#rfExpPop.ep-inl .ep-card{margin:0}
+#rfExpPop.ep-inl{margin:0;padding:16px 16px 6px;border-bottom:1px solid var(--line)}#rfExpPop.ep-inl .ep-card{margin:0}
 .ep-ph2{margin:10px 0 2px}.ep-phb{width:100%;padding:11px 12px;border-radius:14px;border:1px dashed var(--line);background:transparent;color:var(--ink-soft);font:inherit;font-size:13.5px;cursor:pointer}
 .xe-cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:0 0 14px}
 .xe-cards:empty{display:none}
