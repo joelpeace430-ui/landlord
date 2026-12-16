@@ -12742,6 +12742,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
   }
 
   window.rfExpForm=function(){ expForm(null,{overlay:true}); };
+  window.rfExpFormPage=function(){ expForm(null,{}); };
   /* ---------- leaving / sign-off / damage / inspection ---------- */
   function clearance(x){ var c=(window.dpCalc&&dpCalc(x.t.acct))||{ur:0,ded:0,refund:0}, m=x.t.moveOut||{}; return {c:c,m:m,owes:c.ur>0,insp:!!m.inspected}; }
   function leavingList(){ return allT().filter(function(x){ return x.t.moveOut&&x.t.moveOut.status==='leaving'; }); }
@@ -15903,7 +15904,7 @@ body.mf-auto #dp-dlg{display:none!important}
   function wire(){
     var $=function(i){ return document.getElementById(i); };
     [].forEach.call($('xeSeg').querySelectorAll('button'),function(b){ b.onclick=function(){ pick(b.getAttribute('data-m')); }; });
-    $('xeAddB').onclick=function(){ if(window.rfExpForm) rfExpForm(); else toggle(); }; $('xeCancel').onclick=toggle; $('xeSave').onclick=save;
+    $('xeAddB').onclick=function(){ if(window.rfExpFormPage) rfExpFormPage(); else if(window.rfExpForm) rfExpForm(); else toggle(); }; $('xeCancel').onclick=toggle; $('xeSave').onclick=save;
     [].forEach.call($('xeCats').querySelectorAll('.xe-cat'),function(b){ b.onclick=function(){ st.cat=b.getAttribute('data-c'); [].forEach.call($('xeCats').children,function(x){ x.classList.toggle('on',x===b); }); var o=$('xeOther'); o.style.display=st.cat==='Other'?'':'none'; if(st.cat==='Other') o.focus(); $('xeErr').textContent=''; }; });
     var f=$('xeFile'); if(f){ $('xePh').onclick=function(){ f.click(); }; f.onchange=function(){ var fl=f.files&&f.files[0]; if(!fl) return; resize(fl,function(d){ if(!d){ $('xeErr').textContent='I could not read that photo. Try another one.'; return; } st.photo=d; $('xeErr').textContent=''; $('xePrev').innerHTML='<div class="xe-shot"><img src="'+d+'" alt="Evidence preview"><button type="button" id="xeNo">Remove photo</button></div>'; $('xeNo').onclick=noPhoto; }); f.value=''; }; } }
   function noPhoto(){ st.photo=null; var p=document.getElementById('xePrev'); if(p){ p.innerHTML='<button type="button" class="xe-ph" id="xePh">'+CAM+'<span>Take or choose a photo</span></button>'; document.getElementById('xePh').onclick=function(){ document.getElementById('xeFile').click(); }; } }
