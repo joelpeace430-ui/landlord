@@ -12684,7 +12684,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     else if(page){ rfs.reset('Record an expense','Add each expense, check the summary, then save them together.'); o.classList.add('ep-page','on'); document.getElementById('rfs-c').appendChild(o); document.getElementById('rfs').classList.add('on'); document.body.classList.add('rfs-on'); try{ var ax=document.getElementById('ai-x'); if(innerWidth<700&&ax&&document.getElementById('ai-panel')&&document.getElementById('ai-panel').classList.contains('on')) ax.click(); }catch(z){} }
     else { document.body.appendChild(o); requestAnimationFrame(function(){ o.classList.add('on'); }); }
     var q=function(c){ return o.querySelector(c); }, qa=function(c){ return [].slice.call(o.querySelectorAll(c)); };
-    var close=function(){ document.removeEventListener('keydown',kd,true); if(inl){ o.remove(); var en1=document.getElementById('xeEnt'); if(en1) en1.style.display=''; var bb=document.getElementById('xeAddB'); if(bb) bb.style.removeProperty('display'); } else if(page){ rfs.close(); o.remove(); } else { o.classList.remove('on'); setTimeout(function(){ o.remove(); },200); } };
+    var close=function(){ document.removeEventListener('keydown',kd,true); if(inl){ window.__xeNoAuto=true; o.remove(); var en1=document.getElementById('xeEnt'); if(en1) en1.style.display=''; var bb=document.getElementById('xeAddB'); if(bb) bb.style.removeProperty('display'); } else if(page){ rfs.close(); o.remove(); } else { o.classList.remove('on'); setTimeout(function(){ o.remove(); },200); } };
     var tgName=function(){ var c=PL.filter(function(x){ return x.v===q('.ep-tg').value; })[0]||PL[0]; return (c.u?'Unit '+c.u.unit+' · ':'')+c.pl.name+(multiL?' · '+c.l.name:''); };
     var draw=function(){
       var tot=items.reduce(function(a,i){ return a+i.amount; },0), n=items.length;
@@ -12736,7 +12736,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       saveAll(); var tot=items.reduce(function(a,i){ return a+i.amount; },0);
       tell('expense',(myName()||'The '+role())+' recorded '+(items.length>1?items.length+' expenses ('+items.map(function(i){ return i.label+' '+K(i.amount); }).join(', ')+', total '+K(tot)+')':'an expense: '+items[0].label+' '+K(tot))+' for '+c.pl.name+' ('+l.name+').',l,null);
       toast(items.length>1?items.length+' expenses saved':'Expense saved'); close();
-      try{ var m=document.getElementById('main'); if(m&&document.getElementById('xpFW')&&window.rfXp&&rfXp.pick) rfXp.pick('this'); }catch(z){} try{ if(role()==='caretaker'&&window.renderCaretaker&&document.getElementById('xeCards')) renderCaretaker(); }catch(z){}
+      try{ var m=document.getElementById('main'); if(m&&document.getElementById('xpFW')&&window.rfXp&&rfXp.pick) rfXp.pick('this'); }catch(z){} try{ if(role()==='caretaker'&&window.renderCaretaker&&document.getElementById('xeCards')){ window.__xeNoAuto=true; renderCaretaker(); } }catch(z){}
     };
     if(pre&&pre.label&&pre.amount){ var pc=QUICK.indexOf(pre.label)>-1?pre.label:'Other'; items.push({id:'i0',cat:pc,label:pre.label,amount:Math.round(+pre.amount)||0}); }
     draw();
@@ -15902,7 +15902,8 @@ body.mf-auto #dp-dlg{display:none!important}
       +(p==='off'?'':'<div class="xe-lab">Photo evidence <em>'+(p==='required'?'(required)':'(optional)')+'</em></div><input id="xeFile" type="file" accept="image/*" capture="environment" hidden><div id="xePrev" class="xe-prev"><button type="button" class="xe-ph" id="xePh">'+CAM+'<span>Take or choose a photo</span></button></div>')
       +'<div id="xeErr" class="xe-err"></div><div class="xe-fa"><button type="button" class="xe-btn" id="xeCancel">Cancel</button><button type="button" class="xe-btn pri" id="xeSave">Save expense</button></div></div></div></div>'
       +'<div class="panel xe-list"><div class="panel-head" id="xeLH">Your entries</div><div id="xeInl" class="xe-inl"></div><div id="xeEnt"></div></div></div>';
-    wire(); paint(true); };
+    wire(); paint(true);
+    if(!window.__xeNoAuto&&window.rfExpFormInline&&document.getElementById('xeInl')){ try{ document.getElementById('xeAddB').click(); window.scrollTo(0,0); }catch(z){} } };
   function wire(){
     var $=function(i){ return document.getElementById(i); };
     [].forEach.call($('xeSeg').querySelectorAll('button'),function(b){ b.onclick=function(){ pick(b.getAttribute('data-m')); }; });
@@ -19981,6 +19982,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
   var om=window.ctuMsg; if(typeof om==='function') window.ctuMsg=function(u,name,amt,plot){ return om.call(this,u,name,on()?'*':amt,plot); };
 })();
 </script>
+<script id="rf-xe-auto">document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest("#navItems,.bottom-nav,#bnav,[class*=bnav]")) window.__xeNoAuto=false; },true);</script>
 <style id="rf-xe-cards">
 #rfExpPop.ep-inl{margin:0;padding:16px 16px 6px;border-bottom:1px solid var(--line)}#rfExpPop.ep-inl .ep-card{margin:0}
 .ep-ph2{margin:10px 0 2px}.ep-phb{width:100%;padding:11px 12px;border-radius:14px;border:1px dashed var(--line);background:transparent;color:var(--ink-soft);font:inherit;font-size:13.5px;cursor:pointer}
