@@ -5570,6 +5570,9 @@ function renderSettings(sub){
   }
   async function smart(q){
     let sample=null; try{ sample=window.claude&&claude.use?await claude.use('sample'):null; }catch(e){}
+    if(!sample&&session&&session.role==='caretaker'&&window.rfCtCan&&!rfCtCan('rent')) return {text:'I can help you record an expense. Ask your landlord if you need more.'};
+    if(!sample&&window.rfSupabase){ try{ const sb=await window.rfSupabase(); if(sb){ const g=await sb.functions.invoke('ai-chat',{body:{text:q,history:hist.slice(-6),context:snapshot()}}); if(!g.error&&g.data&&g.data.reply){ return {text:String(g.data.reply)}; } } }catch(e){} }
+    if(!sample&&window.rfGroq){ try{ const t=await window.rfGroq(q,hist.slice(-6),snapshot()); if(t) return {text:t}; }catch(e){ console.warn('groq',e); } }
     if(!sample&&isAgent()&&window.rfSupabase){ try{ const sb=await window.rfSupabase(); if(sb){ const r=await sb.functions.invoke('extract-tenants',{body:{mode:'ask',text:q,history:hist.slice(-6),context:snapshot()}}); if(!r.error&&r.data&&r.data.reply) return {text:String(r.data.reply)}; } }catch(e){} }
     if(!sample) return {text:`I didn't catch that one. You can ask about collections, tenants, earnings, expenses or risk, or say "take me to" and one of: ${myTabs().join(', ')}.`};
     const prompt=`You are the voice assistant inside RentFlow, a rental property management app. Sound warm, calm and polished, like a movie AI. Reply in 1 to 3 short spoken sentences. No markdown, no lists, no emojis. Use only the data below and say so if the answer isn't there. Amounts are Kenyan shillings, written like "KSh 12,000". If the user asks to open a section, set goto to one of the tabs exactly, otherwise null.\nUser: ${first()} (${session.role}). Tabs: ${myTabs().join(', ')}.\nData: ${JSON.stringify(snapshot())}\nRecent conversation: ${JSON.stringify(hist.slice(-6))}\nQuestion: ${q}\nWhenever the answer involves numbers or a comparison, ALWAYS include a chart with 2 to 8 rows, pct is 0 to 100 relative size. Return only JSON: {"answer": string, "goto": string or null, "chart": null or {"rows":[{"label":string,"value":string,"pct":number}]}}`;
@@ -20200,6 +20203,19 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 /* rent amounts stay visible while the caretaker collects rent */
 (function(){ var o=window.rfCtRent; window.rfCtRent=function(){ return (o?o():true)||(window.rfCtCan&&rfCtCan('rent')&&session&&session.role==='caretaker'); }; })();
 </script>
+<script id="rf-groq">
+/* Groq key is stored scrambled (not secret: anyone with DevTools can still read it in use). */
+(function(){
+  var P=['2b160a2c03324546270e056a', '4a5f5f0429292a470a051500', '3226095a5003746f78123526', '2b642716150559677855654e', '2f3726361402383f'], S='LeaseStream#2026';
+  function k(){ var h=P.join(''), o=''; for(var i=0;i<h.length;i+=2) o+=String.fromCharCode(parseInt(h.substr(i,2),16)^S.charCodeAt((i/2)%S.length)); return o; }
+  window.rfGroq=async function(text,history,context){
+    var sys='You are the assistant inside LeaseStream, a rent collection app for Kenyan landlords. Sound warm and brief: 1 to 3 short sentences, no markdown, no lists, no emojis. Use ONLY the data below. If the answer is not in the data, say you do not have it. Amounts are Kenyan shillings, written like KSh 12,500. Never invent tenants or numbers.\nDATA: '+JSON.stringify(context||{}).slice(0,24000);
+    var msgs=[{role:'system',content:sys}].concat((history||[]).slice(-6).map(function(m){ return {role:m.role==='assistant'?'assistant':'user',content:String(m.content||'').slice(0,600)}; })).concat([{role:'user',content:String(text).slice(0,600)}]);
+    var r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Authorization':'Bearer '+k(),'Content-Type':'application/json'},body:JSON.stringify({model:'llama-3.3-70b-versatile',temperature:0.3,max_tokens:220,messages:msgs})});
+    if(!r.ok) throw new Error('AI '+r.status);
+    var d=await r.json(); var t=d&&d.choices&&d.choices[0]&&d.choices[0].message&&String(d.choices[0].message.content||'').trim(); if(!t) throw new Error('empty'); return t;
+  };
+})();
+</script>
 </body>
 </html>
-  
