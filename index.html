@@ -4719,7 +4719,7 @@ function renderSettings(sub){
     +(full?`<div class="sg-t">Business</div><div class="sg">${M('ag','Agency','Name, contact and receipt footer',"renderSettings('agency')",'teal',SE(SET.agency.name)||'Not set',SET.agency.name?'':'warn')}${M('py','Payments','Paybill per landlord, account per unit',"renderSettings('payments')",'blue',payN+' of '+DATA.landlords.length+' set',payN===DATA.landlords.length?'on':'')}${M('ct','Caretaker','Expense photos and caretaker logins',"renderSettings('caretaker')",'violet',evLab)}${session.role==='agent'&&window.rfLuCount?M('lu','Link up','Connect landlords, caretakers and staff',"renderSettings('linkup')",'teal',rfLuCount()?rfLuCount()+' waiting':'',rfLuCount()?'warn':''):''}</div>
     ${(session.role==='agent'||session.role==='finance')?`<div class="sg-t">Bulk actions</div><div class="sg">${M('rm','Remind unpaid','Message every tenant who has not paid',"rfBulk()",'teal','')}${M('db','Print all receipts','One printout for every paid tenant',"rfPrintAllReceipts()",'blue','')}${M('py','Send invoices','Invoice every tenant who owes',"rfInvoiceBulk()",'amber','')}</div>`:''}
     <div class="sg-t">Money</div><div class="sg">${M('cm','Commission & fees','Agent and caretaker rates',"renderSettings('commission')",'amber',SET.commission.agent+'% · '+SET.commission.caretaker+'%')}${M('lt','Late fees','Grace period and penalty',"renderSettings('late')",'rose',SET.late.on?'On':'Off',SET.late.on?'on':'')}${M('rm','Reminders','Rent due and overdue messages',"renderSettings('reminders')",'teal',remVal,remKind)}</div>
-    <div class="sg-t">Workspace</div><div class="sg">${session.role==='landlord'?M('ai','Import units with AI','Paste a list, AI sets it up',"rfImport.open()",'teal','')+M('qr','Caretaker',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'You manage it yourself':l&&l.solo===false?(l.ctAccess==='full'?'Full access · link or QR code':'Expenses only · link or QR code'):'Manage alone or connect one';})(),"rfCare.open()",'violet',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'Solo':'';})())+M('mo','Move-outs','Deposits, refunds and tenants leaving',"renderMoveouts()",'amber',(function(){var c=0;try{(DATA.landlords||[]).forEach(function(l){if(l.id===session.landlordId)(l.tenants||[]).forEach(function(t){if(t.moveOut&&t.moveOut.status!=='refunded')c++;});});}catch(e){}return c?c+' leaving':'';})(),'warn')+M('mp','M-Pesa payments','Your Paybill and rent collection',"rfMpesaPage()",'green','')+M('db','Sample data','Fill the account with test plots, tenants and payments',"(window.ldDemoHas&&ldDemoHas()?ldDemoClear():ldDemoLoad());renderSettings()",'slate',(window.ldDemoHas&&ldDemoHas())?'Remove':'Add'):''}${(session.role==='agent'||session.role==='landlord')?M('tm','Team & access','Caretaker and tenant logins',"renderSettings('team')",'blue',nPeople+(nPeople===1?' person':' people')):''}${M('db','Data & backup','Export, restore and reset',"renderSettings('data')",'slate','')}</div>`:'')
+    <div class="sg-t">Workspace</div><div class="sg">${session.role==='landlord'?M('ai','Import units with AI','Paste a list, AI sets it up',"rfImport.open()",'teal','')+M('qr','Caretaker',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'You manage it yourself':l&&l.solo===false?(function(){var p=window.rfCtPerms?rfCtPermsFor(l):null;if(!p)return 'Link or QR code';var n=[p.rent&&'Rent',p.expenses&&'Expenses',p.moveout&&'Move-outs'].filter(Boolean);return (n.join(' · ')||'No jobs on')})():'Manage alone or connect one';})(),"rfCare.open()",'violet',(function(){var l=(DATA.landlords||[]).filter(function(x){return x.id===session.landlordId;})[0]||DATA.landlords[0];return l&&l.solo===true?'Solo':'';})())+M('mo','Move-outs','Deposits, refunds and tenants leaving',"renderMoveouts()",'amber',(function(){var c=0;try{(DATA.landlords||[]).forEach(function(l){if(l.id===session.landlordId)(l.tenants||[]).forEach(function(t){if(t.moveOut&&t.moveOut.status!=='refunded')c++;});});}catch(e){}return c?c+' leaving':'';})(),'warn')+M('mp','M-Pesa payments','Your Paybill and rent collection',"rfMpesaPage()",'green','')+M('db','Sample data','Fill the account with test plots, tenants and payments',"(window.ldDemoHas&&ldDemoHas()?ldDemoClear():ldDemoLoad());renderSettings()",'slate',(window.ldDemoHas&&ldDemoHas())?'Remove':'Add'):''}${(session.role==='agent'||session.role==='landlord')?M('tm','Team & access','Caretaker and tenant logins',"renderSettings('team')",'blue',nPeople+(nPeople===1?' person':' people')):''}${M('db','Data & backup','Export, restore and reset',"renderSettings('data')",'slate','')}</div>`:'')
     ;
   } else if(sub==='agency'){
     h=head('Agency')+(session.role==='agent'?`<div class="sg-t">System logo</div><div class="sg"><div class="sg-field" style="gap:14px;align-items:center"><span style="width:56px;height:56px;border-radius:14px;flex:none;display:flex;align-items:center;justify-content:center;color:#fff;font-weight:650;font-size:20px;background:${SET.agency.logo?'var(--panel-2) center/contain no-repeat url(\''+SET.agency.logo+'\')':'linear-gradient(160deg,var(--teal),#1E4A44)'};border:1px solid var(--line)">${SET.agency.logo?'':'RF'}</span><span style="flex:1;font-size:14px;color:var(--ink-soft)">Shown on the sign-in screen, the sidebar and the browser tab.</span></div>
@@ -4727,7 +4727,7 @@ function renderSettings(sub){
       <button class="sg-row" type="button" onclick="document.getElementById('lgFile').click()"><span class="sg-tx"><b>${SET.agency.logo?'Change logo':'Upload logo'}</b><small>PNG, JPG, SVG or WebP. A square image works best.</small></span><span class="sg-chev">${CH}</span></button>${SET.agency.logo?`<button class="sg-row sg-danger" type="button" onclick="sLogoReset()"><span class="sg-tx"><b>Use the default logo</b></span></button>`:''}</div>`:'')+`<div class="sg-t">Shown on receipts and statements</div><div class="sg">${F('Business name','agency.name',SET.agency.name)}${F('Phone','agency.phone',SET.agency.phone,'tel')}${F('Email','agency.email',SET.agency.email,'email')}${F('Receipt footer','agency.footer',SET.agency.footer)}</div>`;
   } else if(sub==='caretaker'){
     const pol=SET.agency.evidence||'optional', cts=accounts.filter(a=>a.role==='caretaker');
-    h=head('Caretaker')+`<div class="sg-t">Photo evidence</div><div class="sg"><label class="sg-field"><span>When a caretaker records an expense</span><span class="sg-in"><select onchange="ctPolicy(this.value)"><option value="off"${pol==='off'?' selected':''}>No photo needed</option><option value="optional"${pol==='optional'?' selected':''}>Photo is optional</option><option value="required"${pol==='required'?' selected':''}>Photo is required</option></select></span></label></div>
+    h=head('Caretaker')+(window.rfCtSettingsHTML&&session.role==='landlord'?rfCtSettingsHTML():'')+`<div class="sg-t">Photo evidence</div><div class="sg"><label class="sg-field"><span>When a caretaker records an expense</span><span class="sg-in"><select onchange="ctPolicy(this.value)"><option value="off"${pol==='off'?' selected':''}>No photo needed</option><option value="optional"${pol==='optional'?' selected':''}>Photo is optional</option><option value="required"${pol==='required'?' selected':''}>Photo is required</option></select></span></label></div>
     <div class="sg-t">Caretaker logins</div><div class="sg">${cts.length?cts.map(a=>`<label class="sg-field"><span>${SE(a.name)}<br><small>${SE(a.email)}</small></span><span class="sg-in"><select onchange="ctAssign('${SE(a.email)}',this.value)">${DATA.landlords.map(l=>`<option value="${l.id}"${a.landlordId===l.id?' selected':''}>${SE(l.name)}</option>`).join('')}</select></span></label>`).join(''):`<div class="empty-note">No caretaker accounts yet. A caretaker registers on the sign-in page and picks the Caretaker role. Then choose their landlord here.</div>`}</div>
     <p class="pf-note">Caretakers only see and add expenses for the landlord you choose. They can remove their own entries for 24 hours.</p>`;
   } else if(sub==='payments'){
@@ -20089,6 +20089,9 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 .cash-card input.n{font-size:14px;font-weight:400}
 .cash-err{color:#e8685a;font-size:13px;min-height:18px}
 .cash-acts{display:flex;gap:10px;margin-top:6px}.cash-acts button{flex:1;padding:13px;border-radius:14px;border:0;font:inherit;font-weight:700;cursor:pointer;background:var(--panel-2);color:var(--ink)}.cash-acts button.pri{background:var(--teal);color:#fff}
+.sg-row .pm-sw{margin-left:auto}.sg-row.on .pm-sw{background:var(--teal)}.sg-row.on .pm-sw:after{transform:translateX(18px)}
+.pm-dot{flex:none;margin-left:auto;width:22px;height:22px;border-radius:50%;border:2px solid var(--line);box-sizing:border-box;position:relative}
+.sg-row.on .pm-dot{border-color:var(--teal)}.sg-row.on .pm-dot:after{content:"";position:absolute;inset:3px;border-radius:50%;background:var(--teal)}
 .xe-none{margin:24px 0;padding:22px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-align:center;color:var(--ink-soft)}
 </style>
 <script id="rf-ctperm">
@@ -20109,7 +20112,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
     return {rent:false,expenses:true,moveout:false};
   }
   try{ var u=new URLSearchParams(location.search).get('perm'); if(u) localStorage.setItem('rf_ct_perm',u.replace(/[^rem]/g,'')); }catch(e){}
-  window.rfCtPerms=function(){ return derive(myL()); };
+  window.rfCtPerms=function(){ return derive(myL()); }; window.rfCtPermsFor=derive;
   window.rfCtCan=function(k){ if(role()!=='caretaker') return true; return !!derive(myL())[k]; };
   function sync(l){ var p=derive(l); l.ctPerm=p; l.ctAccess=(p.rent||p.moveout)?'full':'expenses'; }
   window.rfSetPerm=function(k){ var l=myL(); if(!l||KEYS.indexOf(k)<0) return; sync(l); l.ctPerm[k]=!l.ctPerm[k]; sync(l);
@@ -20164,6 +20167,33 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
     };
     setTimeout(function(){ var i=o.querySelector('#cashAmt'); i&&i.focus(); },60);
   };
+  /* ---- Settings > Caretaker page: who looks after it, and which jobs are on ---- */
+  function redraw(){ try{ renderSettings('caretaker'); }catch(e){} }
+  window.rfCtS={
+    who:function(solo){ if(window.rfCare){ rfCare.set(solo); try{ rfCare.close(); }catch(e){} } redraw(); },
+    perm:function(k){ rfSetPerm(k); redraw(); },
+    rent:function(){ var l=myL(); if(!l) return; l.ctRent=!l.ctRent; try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) rfSyncNow(); }catch(e){} redraw(); },
+    link:function(){ if(window.rfCare&&rfCare.invite) rfCare.invite(); }
+  };
+  window.rfCtSettingsHTML=function(){
+    var l=myL(); if(!l) return ''; var solo=l.solo===true, conn=l.solo===false, p=derive(l);
+    var sw='<i class="pm-sw"></i>';
+    var radio=function(on,t,sub,fn){ return '<button class="sg-row pm-rad'+(on?' on':'')+'" type="button" onclick="'+fn+'"><span class="sg-tx"><b>'+t+'</b><small>'+sub+'</small></span><i class="pm-dot"></i></button>'; };
+    var job=function(k,t,sub){ return '<button class="sg-row pm-job'+(p[k]?' on':'')+'" type="button" role="switch" aria-checked="'+!!p[k]+'" onclick="rfCtS.perm(\''+k+'\')"><span class="sg-tx"><b>'+t+'</b><small>'+sub+'</small></span>'+sw+'</button>'; };
+    var h='<div class="sg-t">Who looks after your property</div><div class="sg">'
+      +radio(solo,'I manage it myself','No caretaker. You do everything and keep the full payout.','rfCtS.who(true)')
+      +radio(conn,'I have a caretaker','They get their own login. Their commission is counted in your payout.','rfCtS.who(false)')+'</div>';
+    if(conn){
+      h+='<div class="sg-t">What your caretaker can do</div><div class="sg">'
+        +job('rent','Collect rent','See units and tenants, record cash payments, send M-Pesa requests.')
+        +job('expenses','Record expenses','Add expenses with photos. You approve them before they count.')
+        +job('moveout','Help with move-outs','Leaving notices, inspections, damages and deposits.')
+        +'<button class="sg-row pm-job'+((l.ctRent||p.rent)?' on':'')+'" type="button" role="switch" style="'+(p.rent?'opacity:.55;pointer-events:none':'')+'" onclick="rfCtS.rent()"><span class="sg-tx"><b>Show rent amounts</b><small>'+(p.rent?'Always on while they collect rent.':'Let them see rent, balances and deposits.')+'</small></span>'+sw+'</button></div>'
+        +'<p class="pf-note">Turn a job off and it disappears from your caretaker\'s app straight away. Change it any time.</p>'
+        +'<div class="sg"><button class="sg-row" type="button" onclick="rfCtS.link()"><span class="sg-tx"><b>Invite your caretaker</b><small>Get a link or QR code to share</small></span></button></div>';
+    }
+    return h;
+  };
 })();
 </script>
 <script id="rf-ctrent2">
@@ -20172,3 +20202,4 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 </script>
 </body>
 </html>
+  
