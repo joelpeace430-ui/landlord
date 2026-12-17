@@ -13216,7 +13216,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     var w=document.createElement('div'); w.className='cu-swap'; w.style.setProperty('--dx',(dir*18)+'px'); while(nseg.nextSibling) w.appendChild(nseg.nextSibling); box.appendChild(w);
     liveSig=sigOf(t); if(x==='pay'){ try{ drawTenantChart(); }catch(e){} } };
   function wa(ph){ var n=String(ph||'').replace(/[^0-9]/g,''); if(/^0/.test(n)) n='254'+n.slice(1); return n; }
-  var IC={call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
+  var IC={cash:'<rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/>',mp:'<rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/>',call:'<path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2z"/>',
     chat:'<path d="M4 5h16v11H9l-5 4z"/>',link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
     doc:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 15.5h5"/>',qr:'<path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h3v3h-3zM19 14v6M14 20h3"/>',out:'<path d="M9 4H5v16h4M16 8l4 4-4 4M20 12H9"/>'};
   function ico(k){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+IC[k]+'</svg>'; }
@@ -13232,7 +13232,8 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     var acts='<div class="cu-qas">'+(t.phone?qa('call','Call','href="tel:'+E(t.phone)+'" onclick="event.stopPropagation()"','a'):'')
       +(t.phone?qa('chat','WhatsApp','href="https://wa.me/'+wa(t.phone)+'" target="_blank" rel="noopener" onclick="event.stopPropagation()"','a'):'')
       +qa('link','Copy link','onclick="event.stopPropagation();ctuShare(\''+A+'\',0,this)"')+qa('qr','QR code','onclick="event.stopPropagation();rfInv&&rfInv.unit(\''+A+'\')"')+qa('doc','Report','onclick="event.stopPropagation();ctuReport(\''+A+'\')"')
-      +(lv?'':qa('out','Leaving','onclick="event.stopPropagation();dpLeave(\''+A+'\')"'))+'</div>';
+      +(lv?'':qa('out','Leaving','onclick="event.stopPropagation();dpLeave(\''+A+'\')"'))
+      +((window.rfCtCan&&rfCtCan('rent'))?qa('cash','Record cash','onclick="event.stopPropagation();ctuCash(\''+A+'\')"')+qa('mp','M-Pesa request','onclick="event.stopPropagation();rfMpesaRequest(\''+A+'\')"'):'')+'</div>';
     var tabs='<div class="cu-seg" style="--i:'+['pay','info','por'].indexOf(shTab)+'">'+[['pay','Payments'],['info','Details'],['por','Portal']].map(function(x){ return '<button type="button" data-t="'+x[0]+'" class="'+(shTab===x[0]?'on':'')+'" onclick="event.stopPropagation();ctuTab(\''+x[0]+'\')">'+x[1]+'</button>'; }).join('')+'</div>';
     var body='';
     if(shTab==='pay'){
@@ -15175,11 +15176,12 @@ body.role-caretaker .rk-hero .rk-tile{min-height:112px}
     o.innerHTML='<div class="imp-card" style="max-width:560px"><div class="imp-top"><div><b>Who looks after your property?</b><span>You can change this any time.</span></div><button type="button" class="imp-x" onclick="rfCare.close()" aria-label="Close">×</button></div>'
       +'<button type="button" class="cc-opt'+(solo?' on':'')+'" onclick="rfCare.set(true)"><i class="cc-r"></i><div><b>I will manage it myself</b><span>No caretaker needed. You record expenses, deposits and move-outs yourself, and keep the full payout.</span></div></button>'
       +'<button type="button" class="cc-opt'+(conn?' on':'')+'" onclick="rfCare.set(false)"><i class="cc-r"></i><div><b>Connect a caretaker</b><span>Send a link or show a QR code. They get their own login for units, tenants and expenses, and their commission is counted in your payout.</span></div></button>'
-      +(conn?'<div class="cc-acc"><div class="cc-h">What can your caretaker do?</div><button type="button" class="cc-opt sm'+(acc==='full'?' on':'')+'" onclick="rfCare.access(\'full\')"><i class="cc-r"></i><div><b>Full access</b><span>Sees units and tenants, handles inspections, move-outs and deposits, and records expenses.</span></div></button><button type="button" class="cc-opt sm'+(acc==='expenses'?' on':'')+'" onclick="rfCare.access(\'expenses\')"><i class="cc-r"></i><div><b>Expenses only</b><span>Only records expenses, with photos. Cannot see tenants, deposits or move-outs.</span></div></button><button type="button" class="cc-opt sm'+(l.ctRent?' on':'')+'" style="margin-top:8px" onclick="rfCare.rent()"><i class="cc-r"></i><div><b>Show tenants\' rent amounts</b><span>'+(l.ctRent?'On. Your caretaker can see each tenant\'s rent, balance and deposit.':'Off. Your caretaker sees tenants and units but not any rent, balance or deposit amounts.')+'</span></div></button><small class="cc-sm">You can change this any time. It applies to every caretaker connected to this property.</small></div><div class="imp-acts" style="justify-content:flex-start"><button type="button" class="imp-b pri" onclick="rfCare.invite()">Get link / QR code</button></div>':'')
+      +(conn?'<div class="cc-acc"><div class="cc-h">What can your caretaker do?</div><small class="cc-sm" style="margin:0 0 4px">Switch each job on or off. You can change it any time.</small>'+(window.rfPermRows?rfPermRows(l):'')+'<small class="cc-sm">It applies to every caretaker connected to this property.</small></div><div class="imp-acts" style="justify-content:flex-start"><button type="button" class="imp-b pri" onclick="rfCare.invite()">Get link / QR code</button></div>':'')
       +'<div class="imp-acts"><button type="button" class="imp-b" onclick="rfCare.close()">Done</button></div></div>'; }
   window.rfCare={
     open:function(){ paint(); }, close:close,
     set:function(solo){ var l=myL(); if(!l) return; l.solo=!!solo; apply(); save(); paint(); if(window.sToast) sToast(solo?'You are managing it yourself':'Caretaker option on'); try{ if(role()==='landlord'&&document.querySelector('#main .ov-hero')) renderLandlordOverview(l.id); }catch(e){} },
+    perm:function(k){ if(window.rfSetPerm) rfSetPerm(k); paint(); },
     access:function(a,quiet){ var l=myL(); if(!l) return; l.ctAccess=(a==='expenses'?'expenses':'full'); save(); if(!quiet){ paint(); if(window.sToast) sToast(a==='expenses'?'Caretaker: expenses only':'Caretaker: full access'); } },
     rent:function(){ var l=myL(); if(!l) return; l.ctRent=!l.ctRent; save(); paint(); if(window.sToast) sToast(l.ctRent?'Caretaker can see rent amounts':'Rent amounts hidden from caretaker'); },
     quiet:function(solo){ var l=myL(); if(!l) return; l.solo=!!solo; apply(); save(); },
@@ -19975,7 +19977,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 (function(){
   var RX=/KSh\s?-?[\d,]+(\.\d+)?/g, MASK='KSh ••••';
   function myL(){ try{ return DATA.landlords.find(function(x){return x.id===session.landlordId;})||DATA.landlords[0]; }catch(e){ return null; } }
-  function on(){ try{ if(!session||session.role!=='caretaker') return false; var l=myL(); return !(l&&l.ctRent); }catch(e){ return false; } }
+  function on(){ try{ if(!session||session.role!=='caretaker') return false; var l=myL(); return !((l&&l.ctRent)||(window.rfCtCan&&rfCtCan('rent'))); }catch(e){ return false; } }
   window.rfCtRent=function(){ return !on(); };
   function skip(n){ var p=n.parentNode; if(!p||p.nodeType!==1) return true; var t=p.nodeName; if(t==='SCRIPT'||t==='STYLE'||t==='TEXTAREA') return true; return !!(p.closest&&p.closest('[class*="xe-"],#rfExpPop,#sToast,.toast')); }
   function mask(root){
@@ -20006,5 +20008,167 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
 .xe-card span{font-size:11.5px;color:var(--ink-soft)}
 @media(max-width:560px){.xe-cards{grid-template-columns:1fr 1fr}}
 </style>
+<style id="rf-sms-css">
+.sms-card{margin:14px 0;padding:16px;border-radius:18px;background:var(--panel);border:1px solid var(--line)}
+.sms-card h3{margin:0 0 4px;font-size:15px}.sms-card p{margin:0 0 12px;color:var(--ink-soft);font-size:13px;line-height:1.45}
+.sms-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.sms-sw{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:600;font-size:14px}
+.sms-sw i{width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.sms-sw i:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.sms-sw.on i{background:var(--teal)}.sms-sw.on i:after{transform:translateX(18px)}
+.sms-card input{flex:1;min-width:150px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit}
+.sms-card button.sms-t{padding:10px 14px;border-radius:12px;border:0;background:var(--teal);color:#fff;font:inherit;font-weight:650;cursor:pointer}
+.sms-st{font-size:12.5px;margin-top:8px;color:var(--ink-soft)}
+</style>
+<script id="rf-sms">
+/* Automatic SMS. When switched on, every "SMS" button (invoices, reminders, bulk) sends from the server through
+   Africa's Talking instead of opening the phone's Messages app. If the server can't send, it falls back to the phone. */
+(function(){
+  function on(){ try{ return localStorage.getItem('rf_sms_auto')==='1'; }catch(e){ return false; } }
+  function setOn(v){ try{ localStorage.setItem('rf_sms_auto',v?'1':'0'); }catch(e){} }
+  function toast(t){ if(window.sToast) sToast(t); }
+  function human(e){ var m=String((e&&e.message)||e||''); if(/Failed to fetch|NetworkError|FunctionsFetch/i.test(m)) return 'Could not reach the SMS service. Check your internet.'; if(/not found|404/i.test(m)) return 'SMS service is not deployed yet.'; return m||'SMS failed'; }
+  window.rfSendSms=async function(to,message,kind){
+    var sb=window.rfSupabase?await window.rfSupabase():null;
+    if(!sb) throw new Error('Sign in with your online account to send SMS.');
+    var r=await sb.functions.invoke('send-sms',{body:{to:to,message:message,kind:kind||'message'}});
+    if(r.error){ var msg=r.error.message; try{ if(r.error.context&&r.error.context.json){ var j=await r.error.context.json(); if(j&&j.error) msg=j.error; } }catch(e){} throw new Error(msg); }
+    if(r.data&&r.data.error) throw new Error(r.data.error);
+    return r.data;
+  };
+  var inflight={};
+  document.addEventListener('click',function(ev){
+    var a=ev.target.closest&&ev.target.closest('a[href^="sms:"]'); if(!a||!on()||a.__rfNative) return;
+    var href=a.getAttribute('href'), m=href.match(/^sms:\+?([\d]+)\?body=(.*)$/); if(!m) return;
+    ev.preventDefault();
+    var to='+'+m[1], text=decodeURIComponent(m[2]), key=to+'|'+text.length;
+    if(inflight[key]) return; inflight[key]=1;
+    toast('Sending SMS…');
+    window.rfSendSms([to],text,/INV-|invoice/i.test(text)?'invoice':'reminder').then(function(){
+      toast('SMS sent to '+to.replace(/^\+254/,'0'));
+    }).catch(function(e){
+      toast(human(e)+' Opening your phone instead.');
+      setTimeout(function(){ var b=document.createElement('a'); b.href=href; b.__rfNative=1; document.body.appendChild(b); b.click(); b.remove(); },900);
+    }).then(function(){ setTimeout(function(){ delete inflight[key]; },1500); });
+  },true);
+
+  function card(){
+    var d=document.createElement('div'); d.className='sms-card'; d.id='rfSmsCard';
+    d.innerHTML='<h3>Automatic SMS</h3><p>Send invoices and reminders straight to your tenants from the system, without opening your phone\'s Messages app. Costs a few shillings per SMS, billed by your SMS provider.</p>'
+      +'<div class="sms-row"><div class="sms-sw'+(on()?' on':'')+'" id="smsSw" role="switch" tabindex="0" aria-checked="'+on()+'"><i></i><span>'+(on()?'On':'Off')+'</span></div></div>'
+      +'<div class="sms-row" style="margin-top:12px"><input id="smsTo" type="tel" inputmode="tel" placeholder="Your phone, e.g. 0712 345 678"><button class="sms-t" id="smsTest" type="button">Send test SMS</button></div><div class="sms-st" id="smsSt"></div>';
+    var sw=d.querySelector('#smsSw'), flip=function(){ setOn(!on()); sw.classList.toggle('on',on()); sw.setAttribute('aria-checked',on()); sw.querySelector('span').textContent=on()?'On':'Off'; };
+    sw.onclick=flip; sw.onkeydown=function(e){ if(e.key===' '||e.key==='Enter'){ e.preventDefault(); flip(); } };
+    d.querySelector('#smsTest').onclick=function(){ var st=d.querySelector('#smsSt'), n=d.querySelector('#smsTo').value; if(!n.trim()){ st.textContent='Type your own number first.'; return; } st.textContent='Sending…';
+      window.rfSendSms([n],'LeaseStream test: automatic SMS is working.','test').then(function(){ st.textContent='Sent. Check your phone.'; }).catch(function(e){ st.textContent=human(e); }); };
+    return d;
+  }
+  function place(){
+    try{
+      if(typeof session==='undefined'||!session||(session.role!=='landlord'&&session.role!=='agent')) return;
+      var m=document.getElementById('main'); if(!m||document.getElementById('rfSmsCard')) return;
+      var h=m.querySelector('h1'); if(!h||!/^settings$/i.test(h.textContent.trim())) return;
+      var ep=[].slice.call(m.querySelectorAll('button,a')).filter(function(x){ return /edit profile/i.test(x.textContent); })[0], hero=ep&&ep.closest('[class*=hero],[class*=prof],.panel,.card')||ep; var top=hero; while(top&&top.parentElement&&top.parentElement.id!=='main'&&top.parentElement!==m.firstElementChild) top=top.parentElement; var sm=m.querySelector('.set-main'); if(sm&&sm.children.length>1) sm.insertBefore(card(),sm.children[1].nextSibling||null); else if(sm) sm.appendChild(card()); else m.appendChild(card());
+    }catch(e){}
+  }
+  new MutationObserver(function(){ if(window.__rfSmsT) return; window.__rfSmsT=setTimeout(function(){ window.__rfSmsT=0; place(); },120); }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+<style id="rf-ctperm-css">
+.pm-row{display:flex;align-items:center;gap:12px;width:100%;margin-top:8px;padding:13px 14px;border-radius:16px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;text-align:left;cursor:pointer}
+.pm-row b{display:block;font-size:14.5px;font-weight:700}.pm-row span.pm-d{display:block;font-size:12.5px;color:var(--ink-soft);margin-top:2px;line-height:1.4}
+.pm-sw{flex:none;margin-left:auto;width:42px;height:24px;border-radius:99px;background:var(--line);position:relative;transition:background .2s}
+.pm-sw:after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .2s cubic-bezier(.22,1,.36,1)}
+.pm-row.on .pm-sw{background:var(--teal)}.pm-row.on .pm-sw:after{transform:translateX(18px)}
+.pm-row.on{border-color:var(--teal)}
+.cash-ov{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.cash-card{width:min(440px,100%);background:var(--panel);color:var(--ink);border-radius:22px 22px 0 0;padding:20px 18px calc(20px + env(safe-area-inset-bottom));box-shadow:0 -10px 40px rgba(0,0,0,.35)}
+@media(min-width:700px){.cash-ov{align-items:center}.cash-card{border-radius:22px}}
+.cash-card h3{margin:0 0 2px;font-size:17px}.cash-card p{margin:0 0 14px;color:var(--ink-soft);font-size:13px}
+.cash-card input{width:100%;box-sizing:border-box;padding:13px 14px;border-radius:14px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;font-size:18px;font-weight:650;margin-bottom:10px}
+.cash-card input.n{font-size:14px;font-weight:400}
+.cash-err{color:#e8685a;font-size:13px;min-height:18px}
+.cash-acts{display:flex;gap:10px;margin-top:6px}.cash-acts button{flex:1;padding:13px;border-radius:14px;border:0;font:inherit;font-weight:700;cursor:pointer;background:var(--panel-2);color:var(--ink)}.cash-acts button.pri{background:var(--teal);color:#fff}
+.xe-none{margin:24px 0;padding:22px;border-radius:18px;background:var(--panel);border:1px solid var(--line);text-align:center;color:var(--ink-soft)}
+</style>
+<script id="rf-ctperm">
+/* Caretaker jobs: the landlord switches each one on or off.
+   rent     = see units and tenants, record cash payments, send M-Pesa requests
+   expenses = record expenses
+   moveout  = help with move-outs: leaving notices, inspections, deposits
+   Old settings (ctAccess) still work: "full" = all three, "expenses" = expenses only. */
+(function(){
+  var KEYS=['rent','expenses','moveout'];
+  function role(){ return (typeof session!=='undefined'&&session&&session.role)||''; }
+  function myL(){ try{ return (DATA.landlords||[]).filter(function(l){ return l.id===session.landlordId; })[0]||DATA.landlords[0]; }catch(e){ return null; } }
+  function derive(l){
+    if(l&&l.ctPerm) return {rent:!!l.ctPerm.rent,expenses:l.ctPerm.expenses!==false&&!!l.ctPerm.expenses,moveout:!!l.ctPerm.moveout};
+    if(l&&l.ctAccess==='full') return {rent:true,expenses:true,moveout:true};
+    if(l&&l.ctAccess==='expenses') return {rent:false,expenses:true,moveout:false};
+    try{ var q=localStorage.getItem('rf_ct_perm'); if(q) return {rent:/r/.test(q),expenses:/e/.test(q),moveout:/m/.test(q)}; }catch(e){}
+    return {rent:false,expenses:true,moveout:false};
+  }
+  try{ var u=new URLSearchParams(location.search).get('perm'); if(u) localStorage.setItem('rf_ct_perm',u.replace(/[^rem]/g,'')); }catch(e){}
+  window.rfCtPerms=function(){ return derive(myL()); };
+  window.rfCtCan=function(k){ if(role()!=='caretaker') return true; return !!derive(myL())[k]; };
+  function sync(l){ var p=derive(l); l.ctPerm=p; l.ctAccess=(p.rent||p.moveout)?'full':'expenses'; }
+  window.rfSetPerm=function(k){ var l=myL(); if(!l||KEYS.indexOf(k)<0) return; sync(l); l.ctPerm[k]=!l.ctPerm[k]; sync(l);
+    try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) rfSyncNow(); }catch(e){}
+    if(window.sToast) sToast({rent:'Collect rent',expenses:'Record expenses',moveout:'Move-outs'}[k]+(l.ctPerm[k]?' is on':' is off')); };
+  window.rfPermRows=function(l){ var p=derive(l);
+    var R=[['rent','Collect rent','See units and tenants, record cash payments and send M-Pesa requests. Rent amounts are visible.'],['expenses','Record expenses','Add expenses with photos. You approve them before they count in your finances.'],['moveout','Help with move-outs','Leaving notices, inspections, damages and deposits.']];
+    return R.map(function(r){ return '<button type="button" class="pm-row'+(p[r[0]]?' on':'')+'" role="switch" aria-checked="'+!!p[r[0]]+'" onclick="rfCare.perm(\''+r[0]+'\')"><div><b>'+r[1]+'</b><span class="pm-d">'+r[2]+'</span></div><i class="pm-sw"></i></button>'; }).join('')
+      +'<button type="button" class="pm-row'+(l.ctRent||p.rent?' on':'')+'" style="'+(p.rent?'opacity:.6;pointer-events:none':'')+'" role="switch" onclick="rfCare.rent()"><div><b>Show tenants\' rent amounts</b><span class="pm-d">'+(p.rent?'Always on while the caretaker collects rent.':'Lets the caretaker see rent, balances and deposits even without collecting.')+'</span></div><i class="pm-sw"></i></button>'; };
+  window.rfCtAccessLink=function(){ try{ var l=myL(), p=derive(l); return '&acc='+((p.rent||p.moveout)?'full':'exp')+'&perm='+(p.rent?'r':'')+(p.expenses?'e':'')+(p.moveout?'m':''); }catch(e){ return ''; } };
+
+  function firstPage(){ var p=derive(myL()); return p.rent?'renderUnits':(p.moveout?'renderDeposits':'renderCaretaker'); }
+  function wrapPage(n,k){ var o=window[n]; if(typeof o!=='function') return; window[n]=function(){ if(role()==='caretaker'&&!window.rfCtCan(k)){ var f=firstPage(); if(f!==n&&typeof window[f]==='function') return window[f].apply(this,arguments); if(n==='renderCaretaker') return o.apply(this,arguments); } return o.apply(this,arguments); }; }
+  wrapPage('renderUnits','rent'); wrapPage('renderDeposits','moveout');
+  /* Expenses page when switched off: say so instead of showing a form */
+  var rc=window.renderCaretaker; if(typeof rc==='function') window.renderCaretaker=function(){ var r=rc.apply(this,arguments);
+    try{ if(role()==='caretaker'&&!window.rfCtCan('expenses')){ var m=document.getElementById('main'); if(m) m.innerHTML='<div class="page-fade"><h1>Nothing to do yet</h1><div class="xe-none">Your landlord has not switched on any jobs for you.<br>Ask them to turn on what you should handle.</div></div>'; } }catch(e){} return r; };
+  /* actions */
+  var UNIT=['ctuOpen','ctuShare','ctuQR','rfUnitReport','ctuCash','rfMpesaRequest'], MOVE=['dcOpen','dcLeaving','dcChange','dpLeave','dpLeaveGo','dpInspect','dpAddDamage','dpEvac','dpPaid','dpBegin','dpCancelLeave','dpStartLeave','dpRefundPaid','dpRecord','wzYN','wzCont','wzFinish'];
+  function gate(list,k,msg){ list.forEach(function(n){ var o=window[n]; if(typeof o!=='function') return; window[n]=function(){ if(role()==='caretaker'&&!window.rfCtCan(k)){ if(window.sToast) sToast(msg); return; } return o.apply(this,arguments); }; }); }
+  gate(UNIT,'rent','Your landlord has not switched on rent collection for you.');
+  gate(MOVE,'moveout','Your landlord has not switched on move-outs for you.');
+  /* the unit sheet has a Leaving button, so it also needs the move-out job */
+  var tr=function(){ if(role()!=='caretaker') return;
+    [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ var t=i.textContent.trim(); if((t==='Units'&&!window.rfCtCan('rent'))||(t==='Expenses'&&!window.rfCtCan('expenses'))||(t==='Deposits'&&!window.rfCtCan('moveout'))) i.remove(); });
+    if(!window.rfCtCan('moveout')) [].forEach.call(document.querySelectorAll('.cu-qa'),function(b){ if(/Leaving/.test(b.textContent)) b.remove(); }); };
+  var nb=window.buildNav; if(typeof nb==='function') window.buildNav=function(){ var r=nb.apply(this,arguments); try{ tr(); }catch(e){} return r; };
+  var nav=document.getElementById('navItems'); if(nav) new MutationObserver(tr).observe(nav,{childList:true});
+  new MutationObserver(function(){ if(window.__pmT) return; window.__pmT=setTimeout(function(){ window.__pmT=0; try{ tr(); }catch(e){} },80); }).observe(document.body,{childList:true,subtree:true});
+  /* record a cash payment */
+  var K=function(n){ return 'KSh '+Math.round(Number(n)||0).toLocaleString(); };
+  var E=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  window.ctuCash=function(a){
+    var f=window.rfAcctFind?rfAcctFind(a):null; if(!f||!f.hit) return; var t=f.hit.t, l=f.hit.l, owe=Math.max(0,(Number(t.rent)||0)-(Number(t.paid)||0));
+    var old=document.getElementById('cash-ov'); if(old) old.remove();
+    var o=document.createElement('div'); o.id='cash-ov'; o.className='cash-ov';
+    o.innerHTML='<div class="cash-card" role="dialog" aria-label="Record cash payment"><h3>Record cash from '+E(t.name)+'</h3><p>Unit '+E(t.unit)+' · '+(owe?'owes '+K(owe):'paid up this month')+'</p><input id="cashAmt" type="number" inputmode="numeric" min="1" placeholder="Amount received" value="'+(owe||'')+'"><input class="n" id="cashNote" placeholder="Note (optional)"><div class="cash-err" id="cashErr"></div><div class="cash-acts"><button type="button" id="cashNo">Cancel</button><button type="button" class="pri" id="cashGo">Save payment</button></div></div>';
+    document.body.appendChild(o); o.onclick=function(e){ if(e.target===o) o.remove(); };
+    o.querySelector('#cashNo').onclick=function(){ o.remove(); };
+    o.querySelector('#cashGo').onclick=function(){
+      var amt=Math.round(Number(o.querySelector('#cashAmt').value)||0), err=o.querySelector('#cashErr');
+      if(amt<=0){ err.textContent='Enter the amount you received.'; return; }
+      if(amt>1000000){ err.textContent='That amount looks too large. Check it.'; return; }
+      var rent=Number(t.rent)||0, before=Number(t.paid)||0, now=Math.min(rent,before+amt);
+      t.paid=now; if(before+amt>rent) t.credit=(Number(t.credit)||0)+(before+amt-rent);
+      try{ t.status=stat(t.paid,rent); }catch(e){ t.status=t.paid>=rent?'paid':(t.paid>0?'partial':'overdue'); }
+      var dl=new Date().toLocaleDateString('en-GB',{day:'numeric',month:'short',year:'numeric'}), h=t.history&&t.history[0]; if(h){ h.paid=t.paid; h.status=t.status; h.date=dl; }
+      t.payLog=t.payLog||[]; t.payLog.unshift({receipt:'CASH-'+Date.now().toString(36).toUpperCase(),amount:amt,at:new Date().toISOString(),via:'Cash',by:session.name,note:o.querySelector('#cashNote').value.trim()});
+      try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) rfSyncNow(); }catch(e){}
+      try{ rfNotify({kind:'payment',text:session.name+' recorded '+K(amt)+' cash from '+t.name+' (unit '+t.unit+').',data:{acct:t.acct,amount:amt,via:'cash'}}); }catch(e){}
+      o.remove(); if(window.sToast) sToast(K(amt)+' recorded for '+t.name); try{ window.renderUnits(true); }catch(e){}
+    };
+    setTimeout(function(){ var i=o.querySelector('#cashAmt'); i&&i.focus(); },60);
+  };
+})();
+</script>
+<script id="rf-ctrent2">
+/* rent amounts stay visible while the caretaker collects rent */
+(function(){ var o=window.rfCtRent; window.rfCtRent=function(){ return (o?o():true)||(window.rfCtCan&&rfCtCan('rent')&&session&&session.role==='caretaker'); }; })();
+</script>
 </body>
 </html>
