@@ -2522,7 +2522,7 @@ function enterApp(){
   buildNav();
   if(session.role==='agent') renderAgentOverview();
   else if(session.role==='finance') renderAgentFinance();
-  else if(session.role==='caretaker') (window.renderUnits||renderCaretaker)();
+  else if(session.role==='caretaker') (window.rsLand||window.renderUnits||renderCaretaker)();
   else renderLandlordOverview(session.landlordId);
 }
 
@@ -11587,7 +11587,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     var t=raw.tenant||{}, x=t.extra||{};
     return {name:t.name,unit:t.unit,acct:t.acct,rent:Number(t.rent)||0,paid:Number(x.paid)||0,due:Number(x.due)||5,status:x.status||'',phone:x.phone||'',
       history:Array.isArray(x.history)?x.history:[],deposit:x.deposit||null,
-      landlord:(raw.landlord||{}).name||'',paybill:(raw.landlord||{}).paybill||'',landlordPhone:(raw.landlord||{}).phone||'',caretaker:raw.caretaker||'',caretakerPhone:(raw.landlord||{}).caretakerPhone||'',plot:raw.plot||'',agency:raw.agency||{}};
+      landlord:(raw.landlord||{}).name||'',paybill:(raw.landlord||{}).paybill||'',landlordPhone:(raw.landlord||{}).phone||'',caretaker:raw.caretaker||'',caretakerPhone:(raw.landlord||{}).caretakerPhone||'',plot:raw.plot||'',agency:raw.agency||{},notices:Array.isArray(raw.notices)?raw.notices:[],tickets:Array.isArray(raw.tickets)?raw.tickets:[]};
   }
   window.rfPortalSet=function(raw){ P=norm(raw); try{ localStorage.setItem('rf_portal',JSON.stringify(P)); }catch(e){} if(session&&session.role==='tenant'&&host) render(); };
   function loadSaved(){ if(P) return; try{ P=JSON.parse(localStorage.getItem('rf_portal')||'null'); }catch(e){ P=null; } }
@@ -11662,6 +11662,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       +cell(IC.tool,'Caretaker',E(p.caretaker||'Not assigned'),p.caretakerPhone?'<a class="tp-mini" href="tel:'+E(tel(p.caretakerPhone))+'">Call</a>':'')
       +cell(IC.phone,'My M-Pesa number',p.phone?E(mask(p.phone)):'Not added','<button type="button" class="tp-mini" onclick="rfTp.phone()">'+(p.phone?'Change':'Add')+'</button>')
       +'</div></div>'
+      +(window.rsNoticesCard?window.rsNoticesCard(p):'')
       +(window.rfDepCard?window.rfDepCard(p):'')
       +(recents?'<div class="panel tp-card" style="padding:16px 0 4px"><div class="tp-ct" style="padding:0 18px 6px"><b>Recent payments</b><a href="#" onclick="rfTp.go(\'pay\');return false">See all</a></div>'+recents+'</div>':'')
       +(ag.name?'<div class="tp-foot">Managed by <b>'+E(ag.name)+'</b>'+(ag.phone?' · '+E(ag.phone):'')+'</div>':'')
@@ -11764,6 +11765,7 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
       +'<div class="panel tm-card">'
       +'<div class="tm-top"><div class="tm-seg" id="tpTo"><button type="button" class="'+(reqTo==='agency'?'on':'')+'" data-to="agency" onclick="rfTp.to(this)"><span class="tm-av">'+E(String(ag).charAt(0).toUpperCase())+'</span><span><b>Agency</b><small>'+E(ag)+'</small></span></button>'
       +'<button type="button" class="'+(reqTo==='caretaker'?'on':'')+'" data-to="caretaker" onclick="rfTp.to(this)"><span class="tm-av c">'+(ct?E(ct.charAt(0).toUpperCase()):'C')+'</span><span><b>Caretaker</b><small>'+(ct||'Building caretaker')+'</small></span></button></div></div>'
+      +(window.rsTicketsCard?window.rsTicketsCard(p):'')
       +'<div class="tm-thread" id="tmThread">'+(bub||empty)+'</div>'
       +'<div class="tm-comp"><div class="tp-chips tm-cats">'+CATS.map(function(c){ return '<button type="button" class="'+(c===reqCat?'on':'')+'" onclick="rfTp.cat(this)">'+c+'</button>'; }).join('')+'</div>'
       +'<div id="tpReqErr" class="tp-err"></div>'
@@ -12040,7 +12042,8 @@ body.role-tenant #tqa-panel.on{display:flex;animation:aiIn .38s var(--ease-liqui
     var pl=(L.plots||[]).find(function(x){ return x.id===t.plot; })||{};
     return {name:t.name,unit:t.unit,acct:t.acct,rent:Number(t.rent)||0,paid:Number(t.paid)||0,due:Number(t.due)||5,status:t.status||'',phone:t.phone||'',
       history:(t.history||[]).slice(),deposit:t.deposit||null,moveOut:t.moveOut||null,landlord:L.name,paybill:L.paybill||'',landlordPhone:L.phone||'',caretaker:ctName(L),caretakerPhone:L.caretakerPhone||'',plot:pl.name||'',
-      agency:{name:(SET.agency&&SET.agency.name)||session.agencyName||'',phone:(SET.agency||{}).phone||'',email:(SET.agency||{}).email||''}};
+      agency:{name:(SET.agency&&SET.agency.name)||session.agencyName||'',phone:(SET.agency||{}).phone||'',email:(SET.agency||{}).email||''},
+      notices:(L.notices||[]).filter(function(n){ return !n.plot||n.plot===t.plot; }),tickets:(L.tickets||[]).filter(function(k){ return String(k.acct)===String(t.acct); })};
   }
   function openPreview(L,t){
     var old=$('#rfTpPrev'); if(old) old.remove();
@@ -16031,7 +16034,7 @@ body.mf-auto #dp-dlg{display:none!important}
   ['ctuOpen','ctuShare','ctuQR','dcOpen','dcLeaving','dcChange','dpLeave','dpLeaveGo','dpInspect','dpAddDamage','dpEvac','dpPaid','dpBegin','dpCancelLeave','dpStartLeave','dpRefundPaid','dpRecord','wzYN','wzCont','wzFinish','rfUnitReport'].forEach(function(n){ var o=window[n]; if(typeof o!=='function') return; window[n]=function(){ if(limited()){ deny(); return; } return o.apply(this,arguments); }; });
   if(window.rfMoveFlow&&rfMoveFlow.open){ var oo=rfMoveFlow.open; rfMoveFlow.open=function(){ if(limited()){ deny(); return; } return oo.apply(this,arguments); }; }
   /* 3. menu: only Expenses is left */
-  function trim(){ if(!limited()) return; [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ if(!/^\s*Expenses\s*$/.test(i.textContent)) i.remove(); }); }
+  function trim(){ if(!limited()) return; [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ if(!/^\s*(Expenses|Overview|Maintenance|Notices|Helpers)\s*$/.test(i.textContent)) i.remove(); }); }
   var nb=window.buildNav; if(typeof nb==='function') window.buildNav=function(){ var r=nb.apply(this,arguments); try{ trim(); }catch(e){} return r; };
   var nav=document.getElementById('navItems'); if(nav) new MutationObserver(function(){ trim(); }).observe(nav,{childList:true});
   /* 4. assistant: no move-out, deposit, tenant or unit answers for a limited caretaker */
@@ -20140,28 +20143,28 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
    moveout  = help with move-outs: leaving notices, inspections, deposits
    Old settings (ctAccess) still work: "full" = all three, "expenses" = expenses only. */
 (function(){
-  var KEYS=['rent','expenses','moveout'];
+  var KEYS=['rent','expenses','moveout','requests'];
   function role(){ return (typeof session!=='undefined'&&session&&session.role)||''; }
   function myL(){ try{ return (DATA.landlords||[]).filter(function(l){ return l.id===session.landlordId; })[0]||DATA.landlords[0]; }catch(e){ return null; } }
   function derive(l){
-    if(l&&l.ctPerm) return {rent:!!l.ctPerm.rent,expenses:l.ctPerm.expenses!==false&&!!l.ctPerm.expenses,moveout:!!l.ctPerm.moveout};
-    if(l&&l.ctAccess==='full') return {rent:true,expenses:true,moveout:true};
-    if(l&&l.ctAccess==='expenses') return {rent:false,expenses:true,moveout:false};
-    try{ var q=localStorage.getItem('rf_ct_perm'); if(q) return {rent:/r/.test(q),expenses:/e/.test(q),moveout:/m/.test(q)}; }catch(e){}
-    return {rent:false,expenses:true,moveout:false};
+    if(l&&l.ctPerm) return {rent:!!l.ctPerm.rent,expenses:l.ctPerm.expenses!==false&&!!l.ctPerm.expenses,moveout:!!l.ctPerm.moveout,requests:l.ctPerm.requests===undefined?(!!l.ctPerm.rent&&!!l.ctPerm.moveout):!!l.ctPerm.requests};
+    if(l&&l.ctAccess==='full') return {rent:true,expenses:true,moveout:true,requests:true};
+    if(l&&l.ctAccess==='expenses') return {rent:false,expenses:true,moveout:false,requests:false};
+    try{ var q=localStorage.getItem('rf_ct_perm'); if(q) return {rent:/r/.test(q),expenses:/e/.test(q),moveout:/m/.test(q),requests:/q/.test(q)}; }catch(e){}
+    return {rent:false,expenses:true,moveout:false,requests:false};
   }
-  try{ var u=new URLSearchParams(location.search).get('perm'); if(u) localStorage.setItem('rf_ct_perm',u.replace(/[^rem]/g,'')); }catch(e){}
+  try{ var u=new URLSearchParams(location.search).get('perm'); if(u) localStorage.setItem('rf_ct_perm',u.replace(/[^remq]/g,'')); }catch(e){}
   window.rfCtPerms=function(){ return derive(myL()); }; window.rfCtPermsFor=derive;
   window.rfCtCan=function(k){ if(role()!=='caretaker') return true; return !!derive(myL())[k]; };
   function sync(l){ var p=derive(l); l.ctPerm=p; l.ctAccess=(p.rent||p.moveout)?'full':'expenses'; }
   window.rfSetPerm=function(k){ var l=myL(); if(!l||KEYS.indexOf(k)<0) return; sync(l); l.ctPerm[k]=!l.ctPerm[k]; sync(l);
     try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) rfSyncNow(); }catch(e){}
-    if(window.sToast) sToast({rent:'Collect rent',expenses:'Record expenses',moveout:'Move-outs'}[k]+(l.ctPerm[k]?' is on':' is off')); };
+    if(window.sToast) sToast({rent:'Collect rent',expenses:'Record expenses',moveout:'Move-outs',requests:'Tenant requests'}[k]+(l.ctPerm[k]?' is on':' is off')); };
   window.rfPermRows=function(l){ var p=derive(l);
-    var R=[['rent','Collect rent','See units and tenants, record cash payments and send M-Pesa requests. Rent amounts are visible.'],['expenses','Record expenses','Add expenses with photos. You approve them before they count in your finances.'],['moveout','Help with move-outs','Leaving notices, inspections, damages and deposits.']];
+    var R=[['rent','Collect rent','See units and tenants, record cash payments and send M-Pesa requests. Rent amounts are visible.'],['expenses','Record expenses','Add expenses with photos. You approve them before they count in your finances.'],['moveout','Help with move-outs','Leaving notices, inspections, damages and deposits.'],['requests','Handle tenant requests','See maintenance requests, post notices to tenants and keep helper contacts.']];
     return R.map(function(r){ return '<button type="button" class="pm-row'+(p[r[0]]?' on':'')+'" role="switch" aria-checked="'+!!p[r[0]]+'" onclick="rfCare.perm(\''+r[0]+'\')"><div><b>'+r[1]+'</b><span class="pm-d">'+r[2]+'</span></div><i class="pm-sw"></i></button>'; }).join('')
       +'<button type="button" class="pm-row'+(l.ctRent||p.rent?' on':'')+'" style="'+(p.rent?'opacity:.6;pointer-events:none':'')+'" role="switch" onclick="rfCare.rent()"><div><b>Show tenants\' rent amounts</b><span class="pm-d">'+(p.rent?'Always on while the caretaker collects rent.':'Lets the caretaker see rent, balances and deposits even without collecting.')+'</span></div><i class="pm-sw"></i></button>'; };
-  window.rfCtAccessLink=function(){ try{ var l=myL(), p=derive(l); return '&acc='+((p.rent||p.moveout)?'full':'exp')+'&perm='+(p.rent?'r':'')+(p.expenses?'e':'')+(p.moveout?'m':''); }catch(e){ return ''; } };
+  window.rfCtAccessLink=function(){ try{ var l=myL(), p=derive(l); return '&acc='+((p.rent||p.moveout)?'full':'exp')+'&perm='+(p.rent?'r':'')+(p.expenses?'e':'')+(p.moveout?'m':'')+(p.requests?'q':''); }catch(e){ return ''; } };
 
   function firstPage(){ var p=derive(myL()); return p.rent?'renderUnits':(p.moveout?'renderDeposits':'renderCaretaker'); }
   function wrapPage(n,k){ var o=window[n]; if(typeof o!=='function') return; window[n]=function(){ if(role()==='caretaker'&&!window.rfCtCan(k)){ var f=firstPage(); if(f!==n&&typeof window[f]==='function') return window[f].apply(this,arguments); if(n==='renderCaretaker') return o.apply(this,arguments); } return o.apply(this,arguments); }; }
@@ -20176,7 +20179,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
   gate(MOVE,'moveout','Your landlord has not switched on move-outs for you.');
   /* the unit sheet has a Leaving button, so it also needs the move-out job */
   var tr=function(){ if(role()!=='caretaker') return;
-    [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ var t=i.textContent.trim(); if((t==='Units'&&!window.rfCtCan('rent'))||(t==='Expenses'&&!window.rfCtCan('expenses'))||(t==='Deposits'&&!window.rfCtCan('moveout'))) i.remove(); });
+    [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ var t=i.textContent.trim(); if((t==='Units'&&!window.rfCtCan('rent'))||(t==='Expenses'&&!window.rfCtCan('expenses'))||(t==='Deposits'&&!window.rfCtCan('moveout'))||(/^(Maintenance|Notices|Helpers)$/.test(t)&&!window.rfCtCan('requests'))) i.remove(); });
     if(!window.rfCtCan('moveout')) [].forEach.call(document.querySelectorAll('.cu-qa'),function(b){ if(/Leaving/.test(b.textContent)) b.remove(); }); };
   var nb=window.buildNav; if(typeof nb==='function') window.buildNav=function(){ var r=nb.apply(this,arguments); try{ tr(); }catch(e){} return r; };
   var nav=document.getElementById('navItems'); if(nav) new MutationObserver(tr).observe(nav,{childList:true});
@@ -20227,6 +20230,7 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
         +job('rent','Collect rent','See units and tenants, record cash payments, send M-Pesa requests.')
         +job('expenses','Record expenses','Add expenses with photos. You approve them before they count.')
         +job('moveout','Help with move-outs','Leaving notices, inspections, damages and deposits.')
+        +job('requests','Handle tenant requests','Maintenance tickets, notices to tenants and helper contacts.')
         +'<button class="sg-row pm-job'+((l.ctRent||p.rent)?' on':'')+'" type="button" role="switch" style="'+(p.rent?'opacity:.55;pointer-events:none':'')+'" onclick="rfCtS.rent()"><span class="sg-tx"><b>Show rent amounts</b><small>'+(p.rent?'Always on while they collect rent.':'Let them see rent, balances and deposits.')+'</small></span>'+sw+'</button></div>'
         +'<p class="pf-note">Turn a job off and it disappears from your caretaker\'s app straight away. Change it any time.</p>'
         +'<div class="sg"><button class="sg-row" type="button" onclick="rfCtS.link()"><span class="sg-tx"><b>Invite your caretaker</b><small>Get a link or QR code to share</small></span></button></div>';
@@ -20258,5 +20262,233 @@ html.rf-norent .cu-uc .uc-id{margin-top:10px!important}
   };
 })();
 </script>
+<style id="rf-rs-css">
+.rs{max-width:1080px;margin:0 auto}
+.rs-top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+.rs-top h1{margin:0}.rs-top small{display:block;color:var(--ink-soft);font-size:13.5px;margin-top:3px}
+.rs-act{display:flex;gap:8px;flex-wrap:wrap}
+.rs-b{border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:10px 16px;border-radius:13px;cursor:pointer;transition:transform .15s,border-color .2s}
+.rs-b:active{transform:scale(.97)}.rs-b:hover{border-color:var(--teal)}
+.rs-b.pri{background:var(--teal);border-color:transparent;color:#fff}
+.rs-b.sm{padding:7px 12px;font-size:13px;border-radius:11px}
+.rs-scope{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:12px 14px;margin-bottom:14px}
+.rs-chips{display:flex;gap:8px;flex-wrap:wrap;flex:1}
+.rs-chip{border:1px solid var(--line);background:transparent;color:var(--ink-soft);font:inherit;font-size:13.5px;font-weight:650;padding:7px 14px;border-radius:99px;cursor:pointer}
+.rs-chip.on{background:var(--teal-dim);border-color:var(--teal);color:var(--teal-ink)}
+.rs-pill{font-size:12.5px;font-weight:700;padding:6px 12px;border-radius:99px;background:var(--amber-dim);color:var(--amber-ink);white-space:nowrap}
+.rs-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+.rs-k{padding:16px 16px 14px;border-radius:20px}
+.rs-k small{display:block;color:var(--ink-soft);font-size:12.5px;font-weight:650}
+.rs-k b{display:block;font-size:23px;font-weight:800;letter-spacing:-.02em;margin:6px 0 2px;font-variant-numeric:tabular-nums}
+.rs-k span{font-size:12.5px;color:var(--ink-soft)}
+.rs-k.ok b{color:var(--teal-ink)}.rs-k.warn b{color:var(--amber-ink)}.rs-k.bad b{color:var(--red)}
+.rs-2{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.rs-p{padding:16px 16px 8px;border-radius:22px}
+.rs-ph{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.rs-ph b{font-size:15.5px}.rs-ph em{font-style:normal;font-size:12px;font-weight:700;color:var(--ink-soft);background:var(--panel-2);padding:3px 10px;border-radius:99px}
+.rs-r{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
+.rs-r:first-of-type{border-top:0}
+.rs-r>div:first-child{flex:1;min-width:0}.rs-r b{display:block;font-size:14.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rs-r small{display:block;color:var(--ink-soft);font-size:12.5px;margin-top:2px}
+.rs-empty{padding:22px 8px 18px;text-align:center;color:var(--ink-soft);font-size:14px}
+.rs-st{font-size:12px;font-weight:750;padding:4px 10px;border-radius:99px;white-space:nowrap}
+.rs-st.open{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red)}
+.rs-st.progress{background:var(--amber-dim);color:var(--amber-ink)}
+.rs-st.done{background:var(--teal-dim);color:var(--teal-ink)}
+.rs-tk{padding:16px;border-radius:20px;margin-bottom:12px}
+.rs-tk-h{display:flex;align-items:center;gap:10px;margin-bottom:6px}.rs-tk-h b{flex:1;font-size:15px}
+.rs-tk p{margin:4px 0 10px;font-size:14.5px;line-height:1.5}
+.rs-tk .rs-meta{font-size:12.5px;color:var(--ink-soft);margin-bottom:10px}
+.rs-seg{display:flex;gap:6px;flex-wrap:wrap}
+.rs-note{width:100%;margin-top:10px;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;font-size:14px;border-radius:12px;padding:10px 12px;resize:vertical;min-height:44px}
+.rs-form{padding:16px;border-radius:22px;margin-bottom:14px;display:grid;gap:10px}
+.rs-form input,.rs-form textarea,.rs-form select{width:100%;border:1px solid var(--line);background:var(--panel-2);color:var(--ink);font:inherit;font-size:15px;border-radius:13px;padding:12px 14px}
+.rs-form textarea{min-height:84px;resize:vertical}
+.rs-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rs-tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.rs-card{padding:16px;border-radius:20px;margin-bottom:12px}
+.rs-card h4{margin:0 0 4px;font-size:15.5px}.rs-card p{margin:4px 0 8px;font-size:14.5px;line-height:1.5;white-space:pre-wrap}
+.rs-card .rs-meta{font-size:12.5px;color:var(--ink-soft)}
+.rs-card .rs-row{display:flex;gap:8px;align-items:center;justify-content:space-between}
+.rs-nz{padding:28px 16px;text-align:center}.rs-nz b{display:block;font-size:19px;margin-bottom:6px}.rs-nz span{color:var(--ink-soft);font-size:14.5px}
+@media(max-width:899px){.rs-kpis{grid-template-columns:1fr 1fr}.rs-2{grid-template-columns:1fr}.rs-grid{grid-template-columns:1fr}}
+/* tenant side */
+.rs-tn{display:grid;gap:10px}
+.rs-tn>div{border-top:1px solid var(--line);padding-top:10px}.rs-tn>div:first-child{border-top:0;padding-top:0}
+.rs-tn b{display:block;font-size:14.5px}.rs-tn p{margin:3px 0;font-size:14px;line-height:1.5;white-space:pre-wrap}.rs-tn small{color:var(--ink-soft);font-size:12px}
+.rs-tt{display:flex;align-items:center;gap:8px;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line)}
+.rs-tt:first-of-type{border-top:0}.rs-tt div{min-width:0}.rs-tt b{display:block;font-size:14px}.rs-tt small{color:var(--ink-soft);font-size:12px}
+</style>
+<script id="rf-rs">
+/* Caretaker pages (Overview, Maintenance, Notices, Helpers) and the tenant side that reads them.
+   Data lives on the landlord: l.tickets, l.notices, l.helpers (saved with the rest of the landlord data). */
+(function(){
+  var E=function(x){ return String(x==null?'':x).replace(/[&<>"]/g,function(c){ return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]; }); };
+  var K=function(n){ return 'KSh '+Math.round(Number(n)||0).toLocaleString(); };
+  var role=function(){ return (typeof session!=='undefined'&&session&&session.role)||''; };
+  function myL(){ try{ return (DATA.landlords||[]).filter(function(l){ return l.id===session.landlordId; })[0]||DATA.landlords[0]; }catch(e){ return null; } }
+  function can(k){ return role()!=='caretaker'||(window.rfCtCan&&rfCtCan(k)); }
+  function seesRent(){ return role()!=='caretaker'||can('rent')||!!(myL()||{}).ctRent; }
+  function save(){ try{ localStorage.setItem('rf_data',JSON.stringify(DATA.landlords)); }catch(e){} try{ if(window.rfSyncNow) rfSyncNow(); }catch(e){} }
+  function toast(t){ if(window.sToast) sToast(t); }
+  var page='overview', scope='all', tab='all', noticeAudience='all';
+  function main(){ return document.getElementById('main'); }
+  function ago(iso){ var s=Math.max(0,(Date.now()-new Date(iso).getTime())/1000); if(isNaN(s)) return ''; if(s<60) return 'just now'; if(s<3600) return Math.floor(s/60)+' min ago'; if(s<86400) return Math.floor(s/3600)+' hr ago'; var d=Math.floor(s/86400); return d+' day'+(d===1?'':'s')+' ago'; }
+  function tenants(l){ return (l.tenants||[]).filter(function(t){ return scope==='all'||t.plot===scope; }); }
+  function owe(t){ return Math.max(0,(Number(t.rent)||0)-(Number(t.paid)||0)); }
+  function openTk(l){ return (l.tickets||[]).filter(function(k){ return k.status!=='done'; }); }
+
+  /* ---- tickets: tenant messages that arrive as notifications become tickets ---- */
+  function ingest(){
+    var l=myL(); if(!l) return Promise.resolve(false); l.tickets=l.tickets||[];
+    var have={}; l.tickets.forEach(function(k){ have[k.nid||k.id]=1; });
+    var accts={}; (l.tenants||[]).forEach(function(t){ accts[String(t.acct)]=t; });
+    var items=[]; try{ items=JSON.parse(localStorage.getItem('rf_notifs')||'[]'); }catch(e){}
+    var cloud=Promise.resolve([]);
+    try{ if(session&&session.cloud&&window.rfSupabase) cloud=rfSupabase().then(function(sb){ return sb.from('notifications').select('*').eq('kind','maintenance_request').order('created_at',{ascending:false}).limit(60); }).then(function(r){ return r.error?[]:(r.data||[]); }).catch(function(){ return []; }); }catch(e){}
+    return cloud.then(function(c){
+      var added=0; items.concat(c).forEach(function(n){
+        if(!n||n.kind!=='maintenance_request'||!n.data||have[n.id]) return; var t=accts[String(n.data.acct)]; if(!t||n.data.to==='agency') return;
+        have[n.id]=1; added++; l.tickets.unshift({id:'tk'+Date.now().toString(36)+added,nid:n.id,acct:t.acct,unit:t.unit,name:t.name,cat:n.data.cat||'Other',text:n.data.desc||n.text||'',at:n.created_at||new Date().toISOString(),status:'open'});
+      });
+      if(added){ l.tickets.sort(function(a,b){ return new Date(b.at)-new Date(a.at); }); save(); }
+      return added>0;
+    });
+  }
+  /* when a tenant writes to the caretaker on this device or through the code link, keep a ticket they can follow */
+  var on=window.rfNotify;
+  if(typeof on==='function') window.rfNotify=function(n){
+    try{ if(n&&n.kind==='maintenance_request'&&n.data&&n.data.to!=='agency'){
+      var hit=null; (DATA.landlords||[]).forEach(function(L){ (L.tenants||[]).forEach(function(t){ if(String(t.acct)===String(n.data.acct)) hit={l:L,t:t}; }); });
+      if(hit&&role()==='tenant'||hit&&!role()){ hit.l.tickets=hit.l.tickets||[]; hit.l.tickets.unshift({id:'tk'+Date.now().toString(36),acct:hit.t.acct,unit:hit.t.unit,name:hit.t.name,cat:n.data.cat||'Other',text:n.data.desc||'',at:new Date().toISOString(),status:'open'}); save(); }
+      else if(session&&session.tcode&&window.rfSupabase){ rfSupabase().then(function(sb){ return sb.rpc('tenant_ticket',{p_code:session.tcode,p_cat:n.data.cat||'Other',p_text:n.data.desc||'',p_to:n.data.to||'caretaker'}); }).catch(function(){}); }
+    } }catch(e){}
+    return on.apply(this,arguments);
+  };
+
+  /* ---- shell ---- */
+  function head(t,sub,act){ return '<div class="rs-top"><div><h1>'+t+'</h1>'+(sub?'<small>'+sub+'</small>':'')+'</div>'+(act?'<div class="rs-act">'+act+'</div>':'')+'</div>'; }
+  function none(){ return '<div class="page-fade"><h1>Nothing to do yet</h1><div class="xe-none">Your landlord has not switched on any jobs for you.<br>Ask them to turn on what you should handle.</div></div>'; }
+  function scopeBar(l,pill){
+    var plots=l.plots||[]; if(plots.length<2&&!pill) return '';
+    var chips='<button type="button" class="rs-chip'+(scope==='all'?' on':'')+'" onclick="rsScope(\'all\')">All</button>'+(plots.length>1?plots.map(function(p){ return '<button type="button" class="rs-chip'+(scope===p.id?' on':'')+'" onclick="rsScope(\''+E(p.id)+'\')">'+E(p.name)+'</button>'; }).join(''):'');
+    return '<div class="panel rs-scope"><div class="rs-chips">'+chips+'</div>'+(pill||'')+'</div>';
+  }
+  window.rsScope=function(s){ scope=s; draw(); };
+  function draw(){ var m=main(); if(!m) return; var l=myL(); if(!l) return; var h;
+    if(role()==='caretaker'&&!can('rent')&&!can('expenses')&&!can('moveout')&&!can('requests')) h=none();
+    else h=({overview:pOverview,maint:pMaint,notices:pNotices,helpers:pHelpers}[page]||pOverview)(l);
+    m.innerHTML='<div class="page-fade rs">'+h+'</div>'; }
+  window.rsGo=function(k,el){ page=k; if(k!=='maint') tab='all'; window.__ctPage=''; if(el&&window.setActiveNav) setActiveNav(el); else { var want={overview:'Overview',maint:'Maintenance',notices:'Notices',helpers:'Helpers'}[k]; [].forEach.call(document.querySelectorAll('#navItems .nav-item'),function(i){ i.classList.toggle('active',i.textContent.trim()===want); }); }
+    draw(); if(k==='maint'||k==='overview') ingest().then(function(ch){ if(ch&&page===k) draw(); }); try{ window.scrollTo(0,0); }catch(e){} };
+
+  /* ---- Overview ---- */
+  function pOverview(l){
+    var ts=tenants(l), occ=ts.length, paid=ts.filter(function(t){ return owe(t)===0; }).length;
+    var coll=ts.reduce(function(a,t){ return a+Math.min(Number(t.paid)||0,Number(t.rent)||0); },0), due=ts.reduce(function(a,t){ return a+owe(t); },0), roll=ts.reduce(function(a,t){ return a+(Number(t.rent)||0); },0);
+    var pct=roll?Math.round(coll*100/roll):0, vis=seesRent();
+    var now=new Date(), ym=now.getFullYear()*12+now.getMonth();
+    var ex=(l.expenses||[]).filter(function(e){ if(scope!=='all'&&e.plotId&&e.plotId!==scope) return false; var d=new Date(e.date); return isNaN(d)||(d.getFullYear()*12+d.getMonth())===ym; });
+    var exT=ex.reduce(function(a,e){ return a+(Number(e.amount)||0); },0);
+    var tk=openTk(l).filter(function(k){ if(scope==='all') return true; var t=(l.tenants||[]).filter(function(x){ return String(x.acct)===String(k.acct); })[0]; return t&&t.plot===scope; });
+    var acts=''; if(can('expenses')) acts+='<button type="button" class="rs-b pri" onclick="renderCaretaker()">+ Record expense</button>'; if(can('rent')) acts+='<button type="button" class="rs-b" onclick="renderUnits()">Units</button>';
+    var pill=vis?'<span class="rs-pill">'+occ+' occupied · '+pct+'% collected</span>':'<span class="rs-pill">'+occ+' occupied</span>';
+    var kp='';
+    if(vis) kp+='<div class="panel rs-k ok"><small>Collected</small><b>'+K(coll)+'</b><span>'+paid+' of '+occ+' units paid</span></div><div class="panel rs-k warn"><small>Pending rent</small><b>'+K(due)+'</b><span>'+(occ-paid)+' unit'+(occ-paid===1?'':'s')+' owing</span></div>';
+    kp+='<div class="panel rs-k"><small>Expenses this month</small><b>'+K(exT)+'</b><span>'+(vis?'Net '+K(coll-exT):ex.length+' entr'+(ex.length===1?'y':'ies'))+'</span></div>';
+    if(can('requests')) kp+='<div class="panel rs-k'+(tk.length?' bad':'')+'"><small>Open tickets</small><b>'+tk.length+'</b><span>'+(tk.length?'Need attention':'All sorted')+'</span></div>';
+    var pend=ts.filter(function(t){ return owe(t)>0; }).sort(function(a,b){ return owe(b)-owe(a); }).slice(0,6);
+    var rentList=can('rent')?'<div class="panel rs-p"><div class="rs-ph"><b>Rent to collect</b><em>'+pend.length+'</em></div>'+(pend.length?pend.map(function(t){ return '<div class="rs-r"><div><b>'+E(t.name)+'</b><small>Unit '+E(t.unit)+' · owes '+K(owe(t))+'</small></div><button type="button" class="rs-b sm pri" onclick="rsCash(\''+E(t.acct)+'\')">Mark paid</button></div>'; }).join(''):'<div class="rs-empty">Everyone has paid.</div>')+'</div>':'';
+    var tkList=can('requests')?'<div class="panel rs-p"><div class="rs-ph"><b>Maintenance</b><em>'+tk.length+'</em></div>'+(tk.length?tk.slice(0,6).map(function(k){ return '<div class="rs-r"><div><b>'+E(k.cat)+' · Unit '+E(k.unit)+'</b><small>'+E(String(k.text).slice(0,70))+'</small></div><button type="button" class="rs-b sm" onclick="rsGo(\'maint\')">View</button></div>'; }).join(''):'<div class="rs-empty">No open requests.</div>')+'</div>':'';
+    var exList=(!can('rent')&&can('expenses'))?'<div class="panel rs-p"><div class="rs-ph"><b>Latest expenses</b><em>'+ex.length+'</em></div>'+(ex.length?ex.slice(-5).reverse().map(function(e){ return '<div class="rs-r"><div><b>'+E(e.label)+'</b><small>'+E(e.unit?'Unit '+e.unit:(e.plot||'Whole plot'))+'</small></div><b>'+K(e.amount)+'</b></div>'; }).join(''):'<div class="rs-empty">No expenses recorded this month.</div>')+'</div>':'';
+    return head('Overview',E(l.name||'')+' · '+now.toLocaleDateString('en-GB',{month:'long',year:'numeric'}),acts)+scopeBar(l,pill)+'<div class="rs-kpis">'+kp+'</div><div class="rs-2">'+rentList+tkList+exList+'</div>';
+  }
+  window.rsCash=function(a){ window.__rsStay=1; if(window.ctuCash) ctuCash(a); };
+  var ru=window.renderUnits; if(typeof ru==='function') window.renderUnits=function(){ if(window.__rsStay){ window.__rsStay=0; if(role()==='caretaker'&&document.querySelector('#main .rs')){ draw(); return; } } return ru.apply(this,arguments); };
+
+  /* ---- Maintenance ---- */
+  var LBL={open:'Open',progress:'In progress',done:'Done'};
+  function pMaint(l){
+    if(!can('requests')) return none();
+    var all=(l.tickets||[]).slice(); var n={all:all.length,open:0,progress:0,done:0}; all.forEach(function(k){ n[k.status||'open']++; });
+    var list=all.filter(function(k){ return tab==='all'||(k.status||'open')===tab; });
+    var tabs='<div class="rs-tabs">'+['all','open','progress','done'].map(function(k){ return '<button type="button" class="rs-chip'+(tab===k?' on':'')+'" onclick="rsTab(\''+k+'\')">'+(k==='all'?'All':LBL[k])+' '+n[k]+'</button>'; }).join('')+'</div>';
+    var body=list.length?list.map(function(k){
+      var t=(l.tenants||[]).filter(function(x){ return String(x.acct)===String(k.acct); })[0]||{}, st=k.status||'open', ph=String(t.phone||'').replace(/[^\d+]/g,'');
+      return '<div class="panel rs-tk"><div class="rs-tk-h"><b>'+E(k.cat)+' · Unit '+E(k.unit)+'</b><span class="rs-st '+st+'">'+LBL[st]+'</span></div><div class="rs-meta">'+E(k.name)+' · '+ago(k.at)+'</div><p>'+E(k.text)+'</p>'
+        +(k.note?'<div class="rs-meta" style="margin-bottom:8px">Your note: '+E(k.note)+'</div>':'')
+        +'<div class="rs-seg">'+['open','progress','done'].map(function(s){ return '<button type="button" class="rs-chip'+(st===s?' on':'')+'" onclick="rsTk(\''+E(k.id)+'\',\''+s+'\')">'+LBL[s]+'</button>'; }).join('')
+        +(ph?'<a class="rs-b sm" style="text-decoration:none" href="tel:'+E(ph)+'">Call</a>':'')+'<button type="button" class="rs-b sm" onclick="rsTkNote(\''+E(k.id)+'\')">Add note</button></div><div id="nt_'+E(k.id)+'"></div></div>';
+    }).join(''):'<div class="panel rs-nz"><b>'+(all.length?'Nothing here':'No requests yet')+'</b><span>'+(all.length?'No tickets match this filter.':'When a tenant reports a problem it shows up here.')+'</span></div>';
+    return head('Maintenance','Problems your tenants report',role()==='landlord'?'':'')+tabs+body;
+  }
+  window.rsTab=function(t){ tab=t; draw(); };
+  window.rsTk=function(id,s){ var l=myL(); var k=(l.tickets||[]).filter(function(x){ return x.id===id; })[0]; if(!k) return; k.status=s; k.by=session.name; k.updated=new Date().toISOString(); save(); toast('Marked '+LBL[s].toLowerCase()); draw();
+    try{ if(window.rfNotify) rfNotify({kind:'ticket',text:session.name+' marked '+k.cat+' in unit '+k.unit+' '+LBL[s].toLowerCase()+'.',data:{acct:k.acct,landlordId:l.id,unit:k.unit}}); }catch(e){} };
+  window.rsTkNote=function(id){ var box=document.getElementById('nt_'+id); if(!box) return; if(box.firstChild){ box.innerHTML=''; return; }
+    box.innerHTML='<textarea class="rs-note" id="ntx_'+E(id)+'" placeholder="What is happening? The tenant can see this."></textarea><div style="margin-top:8px"><button type="button" class="rs-b sm pri" onclick="rsTkSave(\''+E(id)+'\')">Save note</button></div>'; var t=box.querySelector('textarea'); if(t) t.focus(); };
+  window.rsTkSave=function(id){ var l=myL(); var k=(l.tickets||[]).filter(function(x){ return x.id===id; })[0]; var v=((document.getElementById('ntx_'+id)||{}).value||'').trim(); if(!k||!v) return; k.note=v; save(); toast('Note saved'); draw(); };
+
+  /* ---- Notices ---- */
+  function pNotices(l){
+    if(!can('requests')) return none();
+    var plots=l.plots||[], opts='<option value="">All tenants</option>'+plots.map(function(p){ return '<option value="'+E(p.id)+'">'+E(p.name)+' only</option>'; }).join('');
+    var form='<div class="panel rs-form"><input id="rsNt" maxlength="80" placeholder="Title, for example Water off on Friday"><textarea id="rsNx" maxlength="600" placeholder="Write the notice"></textarea><div class="rs-grid"><select id="rsNa">'+opts+'</select><button type="button" class="rs-b pri" onclick="rsPost()">Post notice</button></div><div id="rsNe" class="cash-err"></div></div>';
+    var list=(l.notices||[]).map(function(n){ var pl=plots.filter(function(p){ return p.id===n.plot; })[0];
+      return '<div class="panel rs-card"><div class="rs-row"><h4>'+E(n.title)+'</h4><button type="button" class="rs-b sm" id="nd_'+E(n.id)+'" onclick="rsDelN(\''+E(n.id)+'\')">Remove</button></div><p>'+E(n.text)+'</p><div class="rs-meta">'+(pl?E(pl.name):'All tenants')+' · '+ago(n.at)+(n.by?' · '+E(n.by):'')+'</div></div>'; }).join('')||'<div class="panel rs-nz"><b>No notices yet</b><span>Tenants see notices on their home screen.</span></div>';
+    return head('Notices','Tell your tenants what is happening')+form+list;
+  }
+  window.rsPost=function(){ var l=myL(), t=(document.getElementById('rsNt').value||'').trim(), x=(document.getElementById('rsNx').value||'').trim(), er=document.getElementById('rsNe');
+    if(t.length<3||x.length<3){ er.textContent='Add a title and a short message.'; return; }
+    l.notices=l.notices||[]; l.notices.unshift({id:'nt'+Date.now().toString(36),title:t,text:x,plot:document.getElementById('rsNa').value||'',at:new Date().toISOString(),by:session.name}); save(); toast('Notice posted'); draw(); };
+  window.rsDelN=function(id){ var b=document.getElementById('nd_'+id); if(b&&b.dataset.s!=='1'){ b.dataset.s='1'; b.textContent='Tap again to remove'; setTimeout(function(){ if(b){ b.dataset.s=''; b.textContent='Remove'; } },3000); return; }
+    var l=myL(); l.notices=(l.notices||[]).filter(function(n){ return n.id!==id; }); save(); draw(); };
+
+  /* ---- Helpers ---- */
+  function pHelpers(l){
+    if(!can('requests')) return none();
+    var form='<div class="panel rs-form"><div class="rs-grid"><input id="rsHn" maxlength="60" placeholder="Name"><input id="rsHr" maxlength="40" placeholder="What they do, for example Plumber"></div><div class="rs-grid"><input id="rsHp" type="tel" inputmode="tel" maxlength="20" placeholder="Phone number"><button type="button" class="rs-b pri" onclick="rsAddH()">Add contact</button></div><div id="rsHe" class="cash-err"></div></div>';
+    var list=(l.helpers||[]).map(function(h){ var ph=String(h.phone||'').replace(/[^\d+]/g,'');
+      return '<div class="panel rs-card"><div class="rs-row"><div><h4>'+E(h.name)+'</h4><div class="rs-meta">'+E(h.role||'Helper')+(h.phone?' · '+E(h.phone):'')+'</div></div><div class="rs-seg">'+(ph?'<a class="rs-b sm pri" style="text-decoration:none" href="tel:'+E(ph)+'">Call</a>':'')+'<button type="button" class="rs-b sm" id="hd_'+E(h.id)+'" onclick="rsDelH(\''+E(h.id)+'\')">Remove</button></div></div></div>'; }).join('')||'<div class="panel rs-nz"><b>No contacts yet</b><span>Keep your plumber, electrician and others one tap away.</span></div>';
+    return head('Helpers','Trusted people for repairs and jobs')+form+list;
+  }
+  window.rsAddH=function(){ var l=myL(), n=(document.getElementById('rsHn').value||'').trim(), p=(document.getElementById('rsHp').value||'').trim(), er=document.getElementById('rsHe');
+    if(n.length<2){ er.textContent='Enter a name.'; return; } if(p.replace(/\D/g,'').length<9){ er.textContent='Enter a phone number.'; return; }
+    l.helpers=l.helpers||[]; l.helpers.push({id:'hp'+Date.now().toString(36),name:n,role:(document.getElementById('rsHr').value||'').trim(),phone:p}); save(); toast('Contact added'); draw(); };
+  window.rsDelH=function(id){ var b=document.getElementById('hd_'+id); if(b&&b.dataset.s!=='1'){ b.dataset.s='1'; b.textContent='Tap again'; setTimeout(function(){ if(b){ b.dataset.s=''; b.textContent='Remove'; } },3000); return; }
+    var l=myL(); l.helpers=(l.helpers||[]).filter(function(h){ return h.id!==id; }); save(); draw(); };
+
+  /* ---- navigation ---- */
+  var nb=window.buildNav; window.buildNav=function(){ var r=nb.apply(this,arguments); try{
+    var n=document.getElementById('navItems'); if(!n) return r; var rl=role();
+    if(rl==='caretaker'){
+      n.querySelectorAll('.nav-item').forEach(function(x){ x.classList.remove('active'); });
+      n.insertAdjacentHTML('afterbegin','<div class="nav-item active" onclick="rsGo(\'overview\',this)"><span class="dot"></span>Overview</div>');
+      if(can('requests')) n.insertAdjacentHTML('beforeend','<div class="nav-item" onclick="rsGo(\'maint\',this)"><span class="dot"></span>Maintenance</div><div class="nav-item" onclick="rsGo(\'notices\',this)"><span class="dot"></span>Notices</div><div class="nav-item" onclick="rsGo(\'helpers\',this)"><span class="dot"></span>Helpers</div>');
+    } else if(rl==='landlord'){
+      var st=[].filter.call(n.querySelectorAll('.nav-item'),function(i){ return /^\s*Settings/.test(i.textContent); })[0];
+      var h='<div class="nav-item" onclick="rsGo(\'maint\',this)"><span class="dot"></span>Maintenance</div><div class="nav-item" onclick="rsGo(\'notices\',this)"><span class="dot"></span>Notices</div><div class="nav-item" onclick="rsGo(\'helpers\',this)"><span class="dot"></span>Helpers</div>';
+      if(st) st.insertAdjacentHTML('beforebegin',h); else n.insertAdjacentHTML('beforeend',h);
+    }
+  }catch(e){} return r; };
+  /* Expenses page for a caretaker who only handles requests: go to Overview */
+  var rc=window.renderCaretaker; if(typeof rc==='function') window.renderCaretaker=function(){ if(role()==='caretaker'&&!can('expenses')&&can('requests')&&!window.__rsInRC){ window.__rsInRC=1; try{ window.rsGo('overview'); }finally{ window.__rsInRC=0; } return; } return rc.apply(this,arguments); };
+
+  /* ---- tenant side ---- */
+  function live(p,key){ try{ if(session&&session.demo){ var hit=null; (DATA.landlords||[]).forEach(function(L){ (L.tenants||[]).forEach(function(t){ if(String(t.acct)===String(p.acct)) hit={L:L,t:t}; }); }); if(hit){ return key==='notices'?(hit.L.notices||[]).filter(function(n){ return !n.plot||n.plot===hit.t.plot; }):(hit.L.tickets||[]).filter(function(k){ return String(k.acct)===String(hit.t.acct); }); } } }catch(e){} return (p&&p[key])||[]; }
+  window.rsNoticesCard=function(p){
+    var a=live(p,'notices'); if(!a.length) return '';
+    return '<div class="panel tp-card"><div class="tp-ct"><b>Notices</b></div><div class="rs-tn">'+a.slice(0,4).map(function(n){ return '<div><b>'+E(n.title)+'</b><p>'+E(n.text)+'</p><small>'+ago(n.at)+'</small></div>'; }).join('')+'</div></div>';
+  };
+  window.rsTicketsCard=function(p){
+    var a=live(p,'tickets'); if(!a.length) return '';
+    return '<div class="panel tp-card" style="margin-bottom:12px"><div class="tp-ct"><b>Your requests</b></div>'+a.slice(0,5).map(function(k){ var st=k.status||'open';
+      return '<div class="rs-tt"><div><b>'+E(k.cat)+'</b><small>'+E(String(k.text).slice(0,60))+' · '+ago(k.at)+(k.note?' · '+E(k.note):'')+'</small></div><span class="rs-st '+st+'">'+LBL[st]+'</span></div>'; }).join('')+'</div>';
+  };
+  /* caretaker lands on Overview */
+  window.rsLand=function(){ window.rsGo('overview'); };
+})();
+</script>
+
 </body>
 </html>
