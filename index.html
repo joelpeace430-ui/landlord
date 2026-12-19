@@ -20569,7 +20569,7 @@ body.rs-on{overflow:hidden}
   function themeVars(){
     var cs=getComputedStyle(document.documentElement), g=function(n){ return cs.getPropertyValue(n).trim(); }, v={};
     ['--ink','--ink-soft','--ink-faint','--line','--bg','--panel','--panel-2','--teal','--teal-ink','--teal-dim','--amber','--amber-ink','--amber-dim','--red-ink'].forEach(function(n){ v[n]=g(n); });
-    var ch=function(c,d){ var m=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c||''); if(!m) return d; var x=m[1]; if(x.length===3) x=x.replace(/./g,'$&$&'); return parseInt(x.slice(0,2),16)+' '+parseInt(x.slice(2,4),16)+' '+parseInt(x.slice(4,6),16); };
+    var ch=function(c,d){ var r=/^rgba?\(\s*(\d+)[ ,]+(\d+)[ ,]+(\d+)/i.exec(c||''); if(r) return r[1]+' '+r[2]+' '+r[3]; var m=/^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(c||''); if(!m) return d; var x=m[1]; if(x.length===3) x=x.replace(/./g,'$&$&'); return parseInt(x.slice(0,2),16)+' '+parseInt(x.slice(2,4),16)+' '+parseInt(x.slice(4,6),16); };
     v['--t-teal']=ch(v['--teal'],'46 107 98'); v['--t-amber']=ch(v['--amber'],'181 131 74'); v['--t-bg']=ch(v['--bg'],'245 245 247'); v['--t-panel']=ch(v['--panel'],'255 255 255');
     return {vars:v,mode:document.documentElement.getAttribute('data-theme')==='dark'?'dark':'light',font:g('--font')};
   }
