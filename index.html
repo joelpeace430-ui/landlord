@@ -21476,6 +21476,16 @@ function rfPolishTen(root){
 })();
 </script>
 <style id="rf-smooth-final">
+/* ============ AI ASSISTANT IN THE CARETAKER AND TENANT SCREENS ============
+   Those screens are drawn full-screen by the portal layer (#rs-root) which sits above everything, so the assistant button
+   and its chat window were hidden underneath it. Lift them above it: same button, same chat as the landlord's. */
+body.rs-on #ai-fab,body.rs-on #tqa-fab{z-index:2147483200!important}
+body.rs-on #ai-panel,body.rs-on #tqa-panel,body.rs-on #ai-cap{z-index:2147483190!important}
+@media(max-width:899px){
+  /* keep the button clear of the portal's bottom menu */
+  body.rs-on #ai-fab,body.rs-on #tqa-fab{bottom:calc(88px + env(safe-area-inset-bottom,0px))!important}
+  body.rs-on #ai-panel,body.rs-on #tqa-panel{bottom:calc(158px + env(safe-area-inset-bottom,0px))!important}
+}
 /* ============ SMOOTHNESS (fewer expensive paints) ============ */
 /* blur behind the sidebar / bars / floating panels is repainted on every scroll frame: use a solid soft surface instead */
 .sidebar,.mobile-topbar,#ai-panel,#lv,#tqa-panel,#pm,#rfs-ask,#rfBN{
