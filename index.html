@@ -19439,7 +19439,7 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
     });
     /* one shared frame loop for every number (was one loop per number); a number only rewrites its text when the shown value changes */
     items.forEach(function(it){ it.el.textContent=it.pre+(0).toFixed(it.dec)+it.post; it.last=''; });
-    if(items.length){ var t0=null; (function step(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/D), e=ease(k);
+    if(items.length){ var t0=null, lastT=-99; (function step(ts){ if(t0===null) t0=ts; var k=Math.min(1,(ts-t0)/D), e=ease(k); if(k<1&&ts-lastT<32){ requestAnimationFrame(step); return; } lastT=ts;
       for(var n=0;n<items.length;n++){ var it=items[n]; if(k>=1){ it.el.textContent=it.txt; continue; }
         var str=(it.v*e).toLocaleString('en-US',{minimumFractionDigits:it.dec,maximumFractionDigits:it.dec}); if(str!==it.last){ it.last=str; it.el.textContent=it.pre+str+it.post; } }
       if(k<1) requestAnimationFrame(step); })(performance.now()); }
@@ -19765,23 +19765,40 @@ window.ovpGoExpenses=function(){ ovpGo('Expenses'); };
 (function(){
   var raf=0;
   function sync(){ raf=0;
-    [].forEach.call(document.querySelectorAll('.fn-seg,.plot-filter,.cp-tabs'),function(seg){
+    /* batched: create indicators, then read every position in one go, then write. (Reading and writing one strip at a time forced a re-layout per strip.) */
+    var segs=[].slice.call(document.querySelectorAll('.fn-seg,.plot-filter,.cp-tabs')), jobs=[];
+    segs.forEach(function(seg){
       var on=seg.querySelector(':scope>button.on,:scope>.filter-chip.active'), ind=seg.querySelector(':scope>.fn-ind'), fresh=false;
       if(!ind){ ind=document.createElement('i'); ind.className='fn-ind'; ind.setAttribute('aria-hidden','true'); ind.style.transition='none'; seg.insertBefore(ind,seg.firstChild); fresh=true; }
-      if(!on||!on.offsetWidth){ ind.style.opacity='0'; return; }
-      ind.style.opacity='1';
-      var x=on.offsetLeft, w=on.offsetWidth, h=on.offsetHeight, y=on.offsetTop, k=x+'|'+w+'|'+h+'|'+y;
-      if(ind.getAttribute('data-k')===k) return;
-      var key=(seg.id||'')+'.'+seg.className.replace(/\s+/g,'.'), P=(window.__indPrev=window.__indPrev||{}), pv=P[key];
-      var first=fresh||!ind.hasAttribute('data-k'), from=(first&&pv&&Date.now()-pv.t<1500&&pv.k!==k)?pv:null;
+      jobs.push({seg:seg,on:on,ind:ind,fresh:fresh});
+    });
+    jobs.forEach(function(j){   /* reads only */
+      var on=j.on; if(!on||!on.offsetWidth){ j.hide=true; return; }
+      j.x=on.offsetLeft; j.w=on.offsetWidth; j.h=on.offsetHeight; j.y=on.offsetTop; j.k=j.x+'|'+j.w+'|'+j.h+'|'+j.y;
+      if(j.ind.getAttribute('data-k')===j.k){ j.same=true; return; }
+      try{ j.br=getComputedStyle(on).borderRadius; }catch(e){ j.br=''; }
+    });
+    var firsts=[];
+    jobs.forEach(function(j){   /* writes only */
+      var ind=j.ind; if(j.hide){ ind.style.opacity='0'; return; }
+      ind.style.opacity='1'; if(j.same) return;
+      var key=(j.seg.id||'')+'.'+j.seg.className.replace(/\s+/g,'.'), P=(window.__indPrev=window.__indPrev||{}), pv=P[key];
+      var first=j.fresh||!ind.hasAttribute('data-k'), from=(first&&pv&&Date.now()-pv.t<1500&&pv.k!==j.k)?pv:null;
+      j.first=first; j.from=from;
       if(first){
-        ind.style.transition='none'; try{ ind.style.borderRadius=getComputedStyle(on).borderRadius; }catch(e){}
-        var f=from||{x:x,y:y,w:w,h:h};
-        ind.style.width=f.w+'px'; ind.style.height=f.h+'px'; ind.style.transform='translate('+f.x+'px,'+f.y+'px)'; void ind.offsetWidth;
-        ind.style.transition='';
+        ind.style.transition='none'; if(j.br) ind.style.borderRadius=j.br;
+        var f=from||{x:j.x,y:j.y,w:j.w,h:j.h};
+        ind.style.width=f.w+'px'; ind.style.height=f.h+'px'; ind.style.transform='translate('+f.x+'px,'+f.y+'px)';
+        firsts.push(j);
       }
-      if(!first||from){ ind.style.width=w+'px'; ind.style.height=h+'px'; ind.style.transform='translate('+x+'px,'+y+'px)'; }
-      ind.setAttribute('data-k',k); P[key]={x:x,y:y,w:w,h:h,k:k,t:Date.now()};
+      P[key]={x:j.x,y:j.y,w:j.w,h:j.h,k:j.k,t:Date.now()};
+    });
+    if(firsts.length) void firsts[0].ind.offsetWidth;   /* one reflow for all new indicators */
+    jobs.forEach(function(j){
+      if(j.hide||j.same) return; var ind=j.ind;
+      if(j.first) ind.style.transition='';
+      if(!j.first||j.from){ ind.style.width=j.w+'px'; ind.style.height=j.h+'px'; ind.style.transform='translate('+j.x+'px,'+j.y+'px)'; }
+      ind.setAttribute('data-k',j.k);
     });
   }
   var SEL='.fn-seg,.plot-filter,.cp-tabs';
